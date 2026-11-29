@@ -55,7 +55,7 @@
       <small class="optimize-hint">Stock presets place X0/Y0 on the stock. Or choose Manual and click a point on the drawing. Z0 stays on the stock surface.</small>
       <button id="place-nc-origin" type="button" aria-pressed="false">Place origin on design</button>
       <small id="nc-origin-position" class="optimize-hint" aria-live="polite">Origin is set by the selected stock reference point.</small>
-      <div class="machine-limits-card"><div class="field-label">MACHINE TRAVEL LIMITS</div><small id="machine-limits-status" class="optimize-hint" aria-live="polite">Connect a CNC to detect maximum X/Y travel.</small><small class="optimize-hint">The dashed outline uses the controller travel settings, home direction, current work offset, and selected NC origin.</small><button id="refresh-machine-limits" type="button">Read machine limits</button></div>
+      <div class="machine-limits-card"><div class="field-label">MACHINE TRAVEL LIMITS</div><small id="machine-limits-status" class="optimize-hint" aria-live="polite">Connect a CNC to detect maximum X/Y travel.</small><small class="optimize-hint">The dashed outline starts at the stock's lower-left corner and uses the controller's configured X/Y travel dimensions.</small><button id="refresh-machine-limits" type="button">Read machine limits</button></div>
       </section>
       <section id="layers-panel" class="side-panel" hidden><div class="section-title layer-title">LAYERS <button class="quiet" id="add-layer">＋</button></div>
       <div id="layers" class="layers"></div>

@@ -13,7 +13,7 @@ In a plugin-capable gSender Edge build, open **Tools → Plugins → Install a p
 - Set the stock width and height in millimeters.
 - Set stock thickness, or use the first-import auto-size mode to size width and height from the imported vector bounds plus 10% total margin.
 - Choose an NC XY origin from a clearly labeled stock corner, edge midpoint, or center in the Stock panel, or choose **Manual point on design** and click any point on the drawing. The chosen point becomes X0/Y0; Z0 remains the stock surface. The origin is saved with the project.
-- When a CNC is connected and idle, Carve Studio reads its configured GRBL XY travel settings and overlays the machine travel limits on the design, positioned using the current work offset and selected NC origin. Use **Machine** in the zoom controls to fit the travel envelope.
+- When a CNC is connected and idle, Carve Studio reads its configured GRBL XY travel settings and overlays the machine travel dimensions on the design, aligned at the stock's lower-left corner. Use **Machine** in the zoom controls to fit the travel envelope.
 - Create layers, switch the active drawing layer, and hide or show layers; hidden layers stay out of selection, SVG export and toolpath generation.
 - Import SVG paths, lines, rectangles, circles, ellipses, polylines and polygons.
 - Import ASCII DXF LINE, CIRCLE, ARC and LWPOLYLINE entities, including curved polyline segments.
