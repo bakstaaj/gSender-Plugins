@@ -4,6 +4,7 @@ import { parseDxf } from './dxf-import.js';
 import { flatGrooveDepthLimit, planFlatBottomGroove, writeFlatGrooveGcode } from './flat-bottom-groove.js';
 import { compensateProfile } from './profile-compensation.js';
 import { buildSlotToolpath } from './slot-toolpath.js';
+import { buildHelicalHoleToolpath } from './drill-toolpath.js';
 import { setupCutPreview } from './cut-preview.js';
 import { rectangularArray, circularArray, cornerOutline, cornerTargets, shapeCorners, arcThroughThreePoints } from './drawing-tools.js';
 import { setupNodeEditor } from './node-editor-ui.js';
@@ -551,6 +552,7 @@ function redraw(){snapScene=null;drawing.replaceChildren();for(const o of object
   syncSelectionCenter();
   if(activeTool==='nodes')nodeEditor.refresh();
   refreshDrawingTools(picked);
+  renderDrillToolSelector();
   syncHistoryButtons();queueSessionSave();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -1110,9 +1112,34 @@ function mirrorObjects(items,b,horizontal){for(const o of items){const point=(x,
 function projectCenterBounds(){return{minX:0,maxX:stock.width,minY:0,maxY:stock.height}}
 function mirrorSelection(horizontal){const items=objects.filter(o=>selectedIds.has(o.id));if(!items.length)return;remember();mirrorObjects(items,projectCenterBounds(),horizontal);redraw()}
 function duplicateMirrored(horizontal){const originals=objects.filter(o=>selectedIds.has(o.id));if(!originals.length)return;remember();const copies=duplicateObjects(originals);objects.push(...copies);selectedIds=new Set(copies.map(o=>o.id));mirrorObjects(copies,projectCenterBounds(),horizontal);redraw()}
+let drillingChoiceSignature='';
+function drillingCircles(){const candidates=$('#drill-scope')?.value==='selected'?objects.filter(o=>selectedIds.has(o.id)&&!hiddenLayers.has(o.layer)):objects.filter(o=>!hiddenLayers.has(o.layer));return candidates.filter(o=>o.kind==='circle'&&Number(o.r)>0)}
+function drillingToolChoices(holes=drillingCircles()){const smallest=holes.length?Math.min(...holes.map(hole=>hole.r*2)):0;return toolLibrary.tools.filter(tool=>tool.type==='drill'||tool.type==='endmill'&&smallest>tool.diameter+1e-6)}
+function renderDrillToolSelector(){
+  const select=$('#drill-tool');if(!select)return;
+  const holes=drillingCircles(),choices=drillingToolChoices(holes),stored=readTool(profileSettings.tools?.drill);
+  let eligible=stored&&(stored.type==='drill'||stored.type==='endmill'&&holes.length&&holes.every(hole=>hole.r*2>stored.diameter+1e-6));
+  const signature=[$('#drill-scope')?.value||'all',holes.map(hole=>`${hole.id}:${hole.r}`).join(','),toolLibrary.tools.map(tool=>`${tool.id}:${tool.type}:${tool.diameter}`).join(','),stored?.id||'',eligible?'1':'0'].join('|');
+  if(signature!==drillingChoiceSignature){
+    drillingChoiceSignature=signature;
+    if(stored&&!eligible){profileSettings.tools={...profileSettings.tools,drill:null};eligible=null}
+    const current=eligible?stored:null,matching=current&&choices.some(tool=>JSON.stringify(tool)===JSON.stringify(current));
+    select.replaceChildren(new Option('Manual settings',''),...choices.map(tool=>new Option(toolLabel(tool),tool.id)));
+    if(current&&!matching)select.add(new Option('Saved · '+toolLabel(current),'saved'));
+    select.value=current?(matching?current.id:'saved'):'';
+  }
+  const current=eligible?stored:null,endmill=current?.type==='endmill';
+  $('#drill-help').textContent=endmill?'Spirals from the center outward to cut each circle to its drawn diameter. End mills smaller than every included hole are available.':'Drill bits plunge at each circle center and set the hole diameter. Choose an end mill to spiral-mill holes to their drawn diameters.';
+  $('#drill-stepdown-label').textContent=endmill?'Spiral step depth (mm)':'Peck depth (mm)';
+  const rates=$('#drill-rates'),summary=rates.querySelector('summary'),manual=!current;
+  if(summary.hidden!==manual)rates.open=manual;
+  summary.hidden=manual;
+  summary.querySelector('.cam-rates-modified').hidden=!current||!rateFields.some(key=>Number($('#'+operationInputId('drill',key)).value)!==current[key]);
+}
+
 function selectedOperationTool(op) {
   const tool = readTool(profileSettings.tools?.[op]);
-  return tool?.type === OPERATION_TOOL_TYPES[op] ? tool : null;
+  return tool?.type === OPERATION_TOOL_TYPES[op] || op==='drill'&&tool?.type==='endmill' ? tool : null;
 }
 
 const rateFields = ['feed','plunge','rpm'];
@@ -1140,6 +1167,7 @@ function updateFlatDepthGuidance() {
 
 function renderToolSelectors() {
   for (const [op,type] of Object.entries(OPERATION_TOOL_TYPES)) {
+    if (op==='drill') { renderDrillToolSelector(); continue; }
     const select = $('#'+op+'-tool');
     const current = selectedOperationTool(op);
     const choices = toolLibrary.tools.filter(tool=>tool.type===type);
@@ -1180,7 +1208,8 @@ function renderToolSelectors() {
 
 function applyToolPreset(op,value) {
   if (value==='saved') return;
-  const tool = toolLibrary.tools.find(item=>item.id===value && item.type===OPERATION_TOOL_TYPES[op]);
+  const choices = op==='drill' ? drillingToolChoices() : toolLibrary.tools.filter(item=>item.type===OPERATION_TOOL_TYPES[op]);
+  const tool = choices.find(item=>item.id===value);
   profileSettings.tools = {...profileSettings.tools,[op]:tool || null};
   if (tool) {
     for (const key of [...rateFields,'stepdown']) {
@@ -1464,7 +1493,30 @@ function generateProfile() {
   const lines=['(Carve Studio profile)',`(Depth ${cutDepth.toFixed(3)} mm${s.profileThroughStock?' through stock thickness':''}.)`,`(Cut side: ${sideLabel}${s.profileSide==='on'?'':'; cutter diameter '+s.profileToolDiameter.toFixed(3)+' mm'}.)`,...(tabsActive?[`(Up to ${s.profileTabCount} evenly spaced holding tabs per closed contour, ${s.profileTabWidth.toFixed(1)} mm wide and ${s.profileTabHeight.toFixed(1)} mm high; lifts begin only inside the reserved tab thickness.)`]:[]),...(joinedCount?[`(Joined ${joinedCount} touching open vectors to reduce retracts.)`]:[]),'G21 G90 G17 G94',`G0 Z${s.safeZ.toFixed(3)}`,`M3 S${Math.round(s.rpm)}`];
  for(const c of contours){for(let d=Math.min(s.stepdown,cutDepth);;d=Math.min(cutDepth,d+s.stepdown)){const path=pointsWithProfileTabs(c,d,s,tabsActive,stock.thickness),start=path[0];lines.push(`G0 Z${s.safeZ.toFixed(3)}`,`G0 X${start.x.toFixed(3)} Y${start.y.toFixed(3)}`,`G1 Z-${start.cutDepth.toFixed(3)} F${s.plunge.toFixed(1)}`);for(const p of path.slice(1))lines.push(`G1 X${p.x.toFixed(3)} Y${p.y.toFixed(3)} Z-${p.cutDepth.toFixed(3)} F${s.feed.toFixed(1)}`);if(d>=cutDepth-1e-9)break}}
  lines.push(`G0 Z${s.safeZ.toFixed(3)}`,'M5','M30');generatedGcode=lines.join('\n')+'\n';profileContours=contours;generatedOperation='profile';const layer=$('#toolpath-preview');layer.replaceChildren();for(const c of contours){const el=document.createElementNS(svgNS,'polyline');el.setAttribute('points',c.points.map(p=>`${p.x},${stock.height-p.y}`).join(' '));el.setAttribute('class','cam-preview-path');layer.append(el)}$('#gcode-preview').value=ncOutputGcode(generatedGcode);$('#gcode-preview').hidden=false;$('#save-gcode').disabled=false;$('#load-visualizer').disabled=false;profileStatus(`Preview ready · ${contours.length} contour${contours.length===1?'':'s'}${joinedCount?` · joined ${joinedCount} vectors`:''} · ${cutDepth.toFixed(1)} mm cut depth · ${Math.ceil(cutDepth/s.stepdown)} depth passes · ${sideLabel}.`)}
-function generateDrilling(){const s=readProfileFields();if(![s.depth,s.stepdown,s.safeZ,s.plunge,s.rpm].every(Number.isFinite)||s.depth<=0||s.stepdown<=0||s.safeZ<=0||s.plunge<=0||s.rpm<=0)throw Error('Enter positive values for depth, peck depth, safe Z, plunge and spindle RPM.');if(s.stepdown>s.depth)s.stepdown=s.depth;const candidates=s.drillScope==='selected'?objects.filter(o=>selectedIds.has(o.id)&&!hiddenLayers.has(o.layer)):objects.filter(o=>!hiddenLayers.has(o.layer)),holes=candidates.filter(o=>o.kind==='circle'&&o.r>0);if(!holes.length)throw Error(s.drillScope==='selected'?'Select one or more visible circle vectors first.':'No visible circle vectors found to drill.');profileSettings=s;const drillTool=selectedOperationTool('drill'),pecks=Math.ceil(s.depth/s.stepdown),lines=['(Carve Studio center drilling)',...(drillTool?['(Actual drill diameter '+drillTool.diameter.toFixed(3)+' mm.)']:[]),'(Drills circle centers; verify hole sizes, stock zero, work offset and clearances.)','G21 G90 G17 G94',`G0 Z${s.safeZ.toFixed(3)}`,`M3 S${Math.round(s.rpm)}`];for(const [i,hole] of holes.entries()){lines.push(`(Hole ${i+1} drawn diameter ${(hole.r*2).toFixed(3)} mm)`,`G0 Z${s.safeZ.toFixed(3)}`,`G0 X${hole.cx.toFixed(3)} Y${hole.cy.toFixed(3)}`);for(let d=Math.min(s.stepdown,s.depth);;d=Math.min(s.depth,d+s.stepdown)){lines.push(`G1 Z-${d.toFixed(3)} F${s.plunge.toFixed(1)}`,`G0 Z${s.safeZ.toFixed(3)}`);if(d>=s.depth-1e-9)break}}lines.push('M5','M30');generatedGcode=lines.join('\n')+'\n';profileContours=[];generatedOperation='drill';const layer=$('#toolpath-preview');layer.replaceChildren();for(const hole of holes){const x=hole.cx,y=stock.height-hole.cy,mark=document.createElementNS(svgNS,'path');mark.setAttribute('d',`M ${x-2} ${y} L ${x+2} ${y} M ${x} ${y-2} L ${x} ${y+2}`);mark.setAttribute('class','cam-drill-mark');layer.append(mark)}$('#gcode-preview').value=ncOutputGcode(generatedGcode);$('#gcode-preview').hidden=false;$('#save-gcode').disabled=false;$('#load-visualizer').disabled=false;profileStatus(`Drilling preview ready · ${holes.length} hole${holes.length===1?'':'s'} · ${pecks} peck${pecks===1?'':'s'} per hole.${drillTool && holes.some(hole=>Math.abs(hole.r*2-drillTool.diameter)>.01)?' The chosen bit differs from one or more drawn hole diameters.':''}`)}
+function generateDrilling(){
+  const s=readProfileFields();
+  if(![s.depth,s.stepdown,s.safeZ,s.plunge,s.rpm].every(Number.isFinite)||s.depth<=0||s.stepdown<=0||s.safeZ<=0||s.plunge<=0||s.rpm<=0)throw Error('Enter positive values for depth, pass depth, safe Z, plunge and spindle RPM.');
+  if(s.stepdown>s.depth)s.stepdown=s.depth;
+  const holes=drillingCircles();
+  if(!holes.length)throw Error(s.drillScope==='selected'?'Select one or more visible circle vectors first.':'No visible circle vectors found to drill.');
+  profileSettings=s;
+  const drillTool=selectedOperationTool('drill'),layer=$('#toolpath-preview');
+  layer.replaceChildren();
+  if(drillTool?.type==='endmill'){
+    const result=buildHelicalHoleToolpath({holes,tool:drillTool,depth:s.depth,stepdown:s.stepdown,safeZ:s.safeZ,feed:s.feed,plunge:s.plunge,rpm:s.rpm});
+    generatedGcode=result.gcode;generatedOperation='drill';profileContours=[];
+    for(const points of result.paths){const el=document.createElementNS(svgNS,'polyline');el.setAttribute('points',points.map(p=>`${p.x},${stock.height-p.y}`).join(' '));el.setAttribute('class','cam-pocket-path');layer.append(el)}
+    $('#gcode-preview').value=ncOutputGcode(generatedGcode);$('#gcode-preview').hidden=false;$('#save-gcode').disabled=false;$('#load-visualizer').disabled=false;
+    profileStatus(`Spiral milling preview ready · ${holes.length} hole${holes.length===1?'':'s'} · maximum ${result.turns} spiral revolutions per hole · finished diameters follow the circles.`);
+    return;
+  }
+  const pecks=Math.ceil(s.depth/s.stepdown),lines=['(Carve Studio center drilling)',...(drillTool?['(Actual drill diameter '+drillTool.diameter.toFixed(3)+' mm.)']:[]),'(Drills circle centers; verify hole sizes, stock zero, work offset and clearances.)','G21 G90 G17 G94',`G0 Z${s.safeZ.toFixed(3)}`,`M3 S${Math.round(s.rpm)}`];
+  for(const [i,hole] of holes.entries()){lines.push(`(Hole ${i+1} drawn diameter ${(hole.r*2).toFixed(3)} mm)`,`G0 Z${s.safeZ.toFixed(3)}`,`G0 X${hole.cx.toFixed(3)} Y${hole.cy.toFixed(3)}`);for(let d=Math.min(s.stepdown,s.depth);;d=Math.min(s.depth,d+s.stepdown)){lines.push(`G1 Z-${d.toFixed(3)} F${s.plunge.toFixed(1)}`,`G0 Z${s.safeZ.toFixed(3)}`);if(d>=s.depth-1e-9)break}}
+  lines.push('M5','M30');generatedGcode=lines.join('\n')+'\n';profileContours=[];generatedOperation='drill';
+  for(const hole of holes){const x=hole.cx,y=stock.height-hole.cy,mark=document.createElementNS(svgNS,'path');mark.setAttribute('d',`M ${x-2} ${y} L ${x+2} ${y} M ${x} ${y-2} L ${x} ${y+2}`);mark.setAttribute('class','cam-drill-mark');layer.append(mark)}
+  $('#gcode-preview').value=ncOutputGcode(generatedGcode);$('#gcode-preview').hidden=false;$('#save-gcode').disabled=false;$('#load-visualizer').disabled=false;
+  profileStatus(`Drilling preview ready · ${holes.length} hole${holes.length===1?'':'s'} · ${pecks} peck${pecks===1?'':'s'} per hole.${drillTool&&holes.some(hole=>Math.abs(hole.r*2-drillTool.diameter)>.01)?' The chosen bit differs from one or more drawn hole diameters.':''}`);
+}
 function generatePocket(){const s=readProfileFields();if(![s.depth,s.stepdown,s.safeZ,s.feed,s.plunge,s.rpm,s.pocketToolDiameter,s.pocketStepover].every(Number.isFinite)||s.depth<=0||s.stepdown<=0||s.safeZ<=0||s.feed<=0||s.plunge<=0||s.rpm<=0||s.pocketToolDiameter<=0||s.pocketStepover<=0||s.pocketStepover>s.pocketToolDiameter)throw Error('Enter positive pocket parameters; stepover must not exceed the tool diameter.');const chosen=objects.filter(o=>selectedIds.has(o.id)&&!hiddenLayers.has(o.layer));if(!chosen.some(isClosedVector))throw Error('Select one or more visible closed shapes to pocket, including their counter boundaries.');const contours=pocketContours(chosen),scale=1000,paths=contours.map(ring=>ring.slice(0,-1).map(p=>({X:Math.round(p.x*scale),Y:Math.round(p.y*scale)}))).filter(p=>p.length>=3);if(!paths.length)throw Error('No valid closed boundaries were found for pocketing.');const clipper=new ClipperLib.Clipper();clipper.AddPaths(paths,ClipperLib.PolyType.ptSubject,true);const normalized=new ClipperLib.Paths();if(!clipper.Execute(ClipperLib.ClipType.ctUnion,normalized,ClipperLib.PolyFillType.pftEvenOdd,ClipperLib.PolyFillType.pftEvenOdd)||!normalized.length)throw Error('Could not resolve the selected boundaries. Check for open or overlapping outlines.');const offsetter=new ClipperLib.ClipperOffset(2,.25);offsetter.AddPaths(normalized,ClipperLib.JoinType.jtRound,ClipperLib.EndType.etClosedPolygon);const loopLevels=[],maxOffsets=500,toolRadius=s.pocketToolDiameter/2;for(let i=0;i<maxOffsets;i++){const result=new ClipperLib.Paths(),inset=toolRadius+i*s.pocketStepover;offsetter.Execute(result,-inset*scale);if(!result.length)break;const loops=result.map(path=>{const points=path.map(p=>({x:p.X/scale,y:p.Y/scale}));if(points.length>2&&distance(points[0],points.at(-1))>1e-4)points.push({...points[0]});return{id:`pocket-${i}`,closed:true,points}}).filter(c=>c.points.length>=4);if(!loops.length)break;loopLevels.push(loops)}if(!loopLevels.length)throw Error('The tool does not fit inside the selected pocket area. Use a smaller tool or wider shape.');if(loopLevels.reduce((n,level)=>n+level.length,0)>5000)throw Error('Pocketing produced more than 5,000 clearing loops. Increase the tool diameter or stepover.');if(s.stepdown>s.depth)s.stepdown=s.depth;const passes=[];for(let d=Math.min(s.stepdown,s.depth);;d=Math.min(s.depth,d+s.stepdown)){passes.push(d);if(d>=s.depth-1e-9)break}profileSettings=s;const lines=['(Carve Studio pocket clearing)','(Nested offsets include cutter radius. Verify boundaries, stock zero and clearances.)',`(Tool diameter ${s.pocketToolDiameter.toFixed(3)} mm; stepover ${s.pocketStepover.toFixed(3)} mm.)`,`(Loops per depth: ${loopLevels.reduce((n,l)=>n+l.length,0)}; depth passes: ${passes.length}.)`,'G21 G90 G17 G94',`G0 Z${s.safeZ.toFixed(3)}`,`M3 S${Math.round(s.rpm)}`];let current={x:0,y:0};for(const depth of passes){for(let level=0;level<loopLevels.length;level++){const ordered=optimizeContourOrder(loopLevels[level],current);for(const contour of ordered){const start=contour.points[0];lines.push(`(Pocket pass depth ${depth.toFixed(3)} mm, inset ${(toolRadius+level*s.pocketStepover).toFixed(3)} mm)`,`G0 Z${s.safeZ.toFixed(3)}`,`G0 X${start.x.toFixed(3)} Y${start.y.toFixed(3)}`,`G1 Z-${depth.toFixed(3)} F${s.plunge.toFixed(1)}`);for(const p of contour.points.slice(1))lines.push(`G1 X${p.x.toFixed(3)} Y${p.y.toFixed(3)} F${s.feed.toFixed(1)}`);lines.push(`G0 Z${s.safeZ.toFixed(3)}`);current={...start}}}}lines.push('M5','M30');generatedGcode=lines.join('\n')+'\n';const preview=loopLevels.flat();profileContours=preview;generatedOperation='pocket';const layer=$('#toolpath-preview');layer.replaceChildren();for(const contour of preview){const el=document.createElementNS(svgNS,'polyline');el.setAttribute('points',contour.points.map(p=>`${p.x},${stock.height-p.y}`).join(' '));el.setAttribute('class','cam-pocket-path');layer.append(el)}$('#gcode-preview').value=ncOutputGcode(generatedGcode);$('#gcode-preview').hidden=false;$('#save-gcode').disabled=false;$('#load-visualizer').disabled=false;profileStatus(`Pocket preview ready · ${preview.length} offset loops per depth · ${passes.length} depth passes · ${s.pocketStepover.toFixed(2)} mm stepover. Simulate before cutting.`)}
 $('#preview-profile').onclick=()=>{activeToolpathOperation='profile';try{generateProfile();addToolpathJob(generatedOperation,generatedGcode)}catch(e){clearProfilePreview();profileStatus(e.message,true)}};
 $('#preview-drill').onclick=()=>{activeToolpathOperation='drill';try{if(readProfileFields().depth>stock.thickness)throw Error('Drill depth cannot exceed stock thickness.');generateDrilling();addToolpathJob(generatedOperation,generatedGcode)}catch(e){clearProfilePreview();profileStatus(e.message,true)}};
