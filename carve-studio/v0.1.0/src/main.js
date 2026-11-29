@@ -401,7 +401,7 @@ function resizeBoard(){
   if(!view.scale)fitView();else renderView();
 }
 function renderView(){showSnapMarker(null);root.setAttribute('transform',`translate(${view.tx} ${view.ty}) scale(${view.scale})`);$('#zoom-label').textContent=`${Math.round(view.scale*100)}%`;syncSelectionCenter();if(activeTool==='nodes')nodeEditor.render();updateGrid();updateNcOriginMarker();}
-function fitView(){const r=$('#canvas-wrap').getBoundingClientRect(),pad=70;if(!r.width||!r.height)return;view.scale=Math.min((r.width-pad*2)/stock.width,(r.height-pad*2)/stock.height);view.tx=(r.width-stock.width*view.scale)/2;view.ty=(r.height-stock.height*view.scale)/2;renderView();}
+function fitView(){const r=$('#canvas-wrap').getBoundingClientRect();if(!r.width||!r.height)return;view.scale=1;view.tx=(r.width-stock.width)/2;view.ty=(r.height-stock.height)/2;renderView();}
 function point(evt){const p=canvas.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;const q=p.matrixTransform(root.getScreenCTM().inverse());return{x:q.x,y:stock.height-q.y};}
 let snapScene = null;
 const snapTools = new Set(['line','rect','circle','text']);
