@@ -55,6 +55,7 @@
       <small class="optimize-hint">Stock presets place X0/Y0 on the stock. Or choose Manual and click a point on the drawing. Z0 stays on the stock surface.</small>
       <button id="place-nc-origin" type="button" aria-pressed="false">Place origin on design</button>
       <small id="nc-origin-position" class="optimize-hint" aria-live="polite">Origin is set by the selected stock reference point.</small>
+      <div class="machine-limits-card"><div class="field-label">MACHINE TRAVEL LIMITS</div><small id="machine-limits-status" class="optimize-hint" aria-live="polite">Connect a CNC to detect maximum X/Y travel.</small><small class="optimize-hint">The dashed outline uses the controller travel settings, home direction, current work offset, and selected NC origin.</small><button id="refresh-machine-limits" type="button">Read machine limits</button></div>
       </section>
       <section id="layers-panel" class="side-panel" hidden><div class="section-title layer-title">LAYERS <button class="quiet" id="add-layer">＋</button></div>
       <div id="layers" class="layers"></div>
@@ -178,12 +179,13 @@
           <button aria-label="Zoom out" class="tool" id="zoom-out">−</button>
           <button aria-label="Zoom in" class="tool" id="zoom-in">＋</button>
           <button aria-label="Fit drawing" class="tool fit-button" id="fit-view">Fit</button>
+          <button aria-label="Fit machine travel limits" class="tool fit-button" id="fit-machine-limits" title="Fit drawing and machine travel limits" hidden>Machine</button>
         </div>
       </div>
       <div class="canvas-wrap" id="canvas-wrap">
         <svg id="canvas" xmlns="http://www.w3.org/2000/svg" role="application" aria-label="Top view drawing canvas" tabindex="-1">
           <defs><pattern id="grid-pattern" width="5" height="5" patternUnits="userSpaceOnUse"><circle id="grid-dot" cx="0" cy="0" r=".35" fill="#53667b" fill-opacity="1"/></pattern></defs>
-          <g id="view-root"><rect id="board-shadow"/><rect id="board"/><rect id="grid-overlay" fill="url(#grid-pattern)" visibility="hidden" pointer-events="none"/><path id="region-highlight" class="region-highlight" fill-rule="evenodd" visibility="hidden" pointer-events="none"/><g id="drawing"></g><g id="region-cutouts" pointer-events="none"></g><g id="drawing-preview" pointer-events="none"></g><g id="geometry-preview"></g><g id="toolpath-preview" pointer-events="none"></g><rect id="selection-box" class="selection-box window" visibility="hidden" pointer-events="none"/><circle id="selection-center" class="selection-center-handle" visibility="hidden"/><g id="node-overlay" aria-hidden="true"></g><g id="object-snap-marker" visibility="hidden" pointer-events="none" aria-hidden="true"><path class="snap-halo" d="M0-6l6 6-6 6-6-6zM-2 0h4M0-2v4"/><path d="M0-6l6 6-6 6-6-6zM-2 0h4M0-2v4"/></g></g>
+          <g id="view-root"><rect id="board-shadow"/><rect id="board"/><rect id="machine-limit-outline" class="machine-limit-outline" visibility="hidden" pointer-events="none"/><text id="machine-limit-label" class="machine-limit-label" visibility="hidden" pointer-events="none"></text><rect id="grid-overlay" fill="url(#grid-pattern)" visibility="hidden" pointer-events="none"/><path id="region-highlight" class="region-highlight" fill-rule="evenodd" visibility="hidden" pointer-events="none"/><g id="drawing"></g><g id="region-cutouts" pointer-events="none"></g><g id="drawing-preview" pointer-events="none"></g><g id="geometry-preview"></g><g id="toolpath-preview" pointer-events="none"></g><rect id="selection-box" class="selection-box window" visibility="hidden" pointer-events="none"/><circle id="selection-center" class="selection-center-handle" visibility="hidden"/><g id="node-overlay" aria-hidden="true"></g><g id="object-snap-marker" visibility="hidden" pointer-events="none" aria-hidden="true"><path class="snap-halo" d="M0-6l6 6-6 6-6-6zM-2 0h4M0-2v4"/><path d="M0-6l6 6-6 6-6-6zM-2 0h4M0-2v4"/></g></g>
         </svg>
         <div class="coord-readout" id="coordinates">X 0.0&nbsp;&nbsp; Y 0.0 mm</div>
       </div>
