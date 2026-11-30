@@ -6,6 +6,7 @@ import { compensateProfile } from './profile-compensation.js';
 import { buildSlotToolpath } from './slot-toolpath.js';
 import { buildHelicalHoleToolpath } from './drill-toolpath.js';
 import { setupCutPreview } from './cut-preview.js';
+import { normalizeGcode } from './cut-simulation.js';
 import { rectangularArray, circularArray, cornerOutline, cornerTargets, shapeCorners, arcThroughThreePoints } from './drawing-tools.js';
 import { setupNodeEditor } from './node-editor-ui.js';
 import { closeVectors, isOpenVectorCandidate, joinVectors } from './vector-joining.js';
@@ -621,7 +622,7 @@ function composeToolpaths(jobs,heading) {
     lines.push('',`(Toolpath ${index+1}: ${name} · ${toolpathLabel(job.operation)})`);
     if (Number.isFinite(job.toolChangeZ) && job.toolChangeZ>0) lines.push(`G0 Z${job.toolChangeZ.toFixed(3)}`);
     lines.push(`M6 T${tool}`);
-    const body = job.gcode.split(/\r?\n/).filter(line=>!/^\s*(?:M30|M2)\s*$/i.test(line)).join('\n').trim();
+    const body = normalizeGcode(job.gcode).split('\n').filter(line=>!/^\s*(?:M30|M2)\s*$/i.test(line)).join('\n').trim();
     if (body) lines.push(body);
     emitted.add(job.id);
   }

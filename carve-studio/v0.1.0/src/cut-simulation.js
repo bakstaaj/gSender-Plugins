@@ -1,5 +1,9 @@
 const gcodeWord = /([XYZ])\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))/gi;
 const positive = value => Number.isFinite(value) && value > 0;
+export function normalizeGcode(gcode) {
+  return String(gcode ?? '').replace(/\\r?\\n/g, '\n').replace(/\r\n?/g, '\n');
+}
+
 
 function readSegments(job) {
   const angle = job.tool?.angle ?? Number(job.gcode.match(/V-bit included angle ([.\d]+) degrees/i)?.[1]);
@@ -11,7 +15,7 @@ function readSegments(job) {
   let drawnRadius = 0;
   let position = {x: 0, y: 0, z: 0};
   // Carve Studio emits absolute G0/G1 moves with stock surface at Z0.
-  for (const line of job.gcode.split(/\r?\n/)) {
+  for (const line of normalizeGcode(job.gcode).split('\n')) {
     if (job.operation === 'drill' && line.startsWith('(Hole ')) {
       drawnRadius = Number(line.match(/drawn diameter ([.\d]+) mm/i)?.[1]) / 2;
     }
