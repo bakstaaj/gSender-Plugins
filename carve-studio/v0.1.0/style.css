@@ -139,3 +139,8 @@ body{display:flex;flex-direction:column}
 .toolbar #zoom-out,.toolbar #zoom-in,.toolbar #fit-view,.toolbar #fit-machine-limits{display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:34px;padding:0 9px;border:1px solid #d8dee7;border-radius:6px;background:#fff;color:#354052;font-size:12px;line-height:1}
 .toolbar #zoom-out:hover,.toolbar #zoom-in:hover,.toolbar #fit-view:hover,.toolbar #fit-machine-limits:hover{border-color:#9cabbc;background:#f8fafc}
 .toolbar #fit-view,.toolbar #fit-machine-limits{min-width:42px}
+.topbar{background:#171e25;border-bottom-color:#33414e;color:#edf3f8}
+.brand strong{color:#f4f7fa}
+.project-name{color:#bdc9d4}
+.top-actions button,.top-actions .primary{background:#171e25;border-color:#486d89;color:#edf3f8}
+.top-actions button:hover,.top-actions .primary:hover{background:#253544;border-color:#78a9ca;color:#fff}
