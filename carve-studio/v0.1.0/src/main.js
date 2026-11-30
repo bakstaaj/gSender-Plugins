@@ -1688,12 +1688,17 @@ $('#vgroove-flat-use-max').onclick=()=>{
   updateToolpathSettings();
 };
 
+function syncEdgeProfileStyleChoices(){const edgeProfileStyle=profileSettings.edgeProfileStyle||'roundover';document.querySelectorAll('[data-edge-profile-style]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.edgeProfileStyle===edgeProfileStyle)))}
 function updateToolpathSettings() {
-  profileSettings=readProfileFields();
+  const edgeProfileStyle=profileSettings.edgeProfileStyle||'roundover';
+  profileSettings={...readProfileFields(),edgeProfileStyle};
+  syncEdgeProfileStyleChoices();
   renderToolSelectors();
   if (generatedGcode) clearProfilePreview('Toolpath settings changed. Generate the preview again.');
   redraw();
 }
+document.querySelectorAll('[data-edge-profile-style]').forEach(button=>button.addEventListener('click',()=>{profileSettings.edgeProfileStyle=button.dataset.edgeProfileStyle;updateToolpathSettings();queueSessionSave()}));
+window.addEventListener('load',syncEdgeProfileStyleChoices,{once:true});
 $('#nc-origin').addEventListener('change',()=>{if($('#nc-origin').value==='manual'&&!ncOriginManual){ncOriginPickPrevious={mode:ncOriginPreviousStock,manual:null};setNcOriginPicking(true)}else{if($('#nc-origin').value!=='manual')ncOriginPreviousStock=$('#nc-origin').value;setNcOriginPicking(false)}updateNcOriginControls();if(generatedGcode)$('#gcode-preview').value=ncOutputGcode(generatedGcode);if(machineViewActive)fitMachineView();else renderView();queueSessionSave()});$('#place-nc-origin').addEventListener('click',()=>{if(ncOriginPicking){$('#nc-origin').value=ncOriginPickPrevious?.mode||ncOriginPreviousStock;ncOriginManual=ncOriginPickPrevious?.manual||null;ncOriginPickPrevious=null;setNcOriginPicking(false);if(generatedGcode)$('#gcode-preview').value=ncOutputGcode(generatedGcode);queueSessionSave();return}ncOriginPickPrevious={mode:$('#nc-origin').value,manual:ncOriginManual?{...ncOriginManual}:null};if($('#nc-origin').value!=='manual')ncOriginPreviousStock=$('#nc-origin').value;$('#nc-origin').value='manual';setNcOriginPicking(true)});
 for (const op of Object.keys(OPERATION_TOOL_TYPES)) {
   $('#'+op+'-tool').addEventListener('change',event=>applyToolPreset(op,event.target.value));

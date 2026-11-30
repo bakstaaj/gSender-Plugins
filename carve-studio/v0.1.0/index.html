@@ -197,6 +197,19 @@
       <div id="cam-operations">
         <details class="operation-section"><summary>Edge Forming</summary>
           <p>Preview a raised or recessed edge profile relative to the selected closed vector.</p>
+          <fieldset class="edge-profile-style-picker">
+            <legend>Profile style</legend>
+            <div class="edge-profile-style-grid">
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="roundover" aria-pressed="true"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H22A14 14 0 0 0 36 13V4"/></svg><span>Roundover</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="beading" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H13V22A9 9 0 0 1 31 22V15H43"/></svg><span>Beading</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="cove" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H22A14 14 0 0 1 36 13V4"/></svg><span>Cove</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="chamfer" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H21L36 12V4"/></svg><span>Chamfer</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="roman-ogee" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H14C23 27 23 19 30 17S37 12 37 4"/></svg><span>Roman ogee</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="ogee-fillet" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H12V23C12 17 20 17 25 17S37 17 37 10V4H45"/></svg><span>Ogee fillet</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="edge-bead" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H12A12 12 0 0 1 36 27H45"/></svg><span>Edge bead</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="rabbet" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M3 27H16V13H36V4H45"/></svg><span>Rabbet</span></button>
+            </div>
+          </fieldset>
           <label class="cam-label" for="edge-profile-side">Profile side<select id="edge-profile-side"><option value="inside">Inside of selected edge</option><option value="outside">Outside of selected edge</option></select></label>
           <div class="cam-grid"><label>Profile width (mm)<input id="edge-profile-width" type="number" min="0.1" step="0.1" value="18"></label><label>Profile height (mm)<input id="edge-profile-height" type="number" min="0.1" step="0.1" value="18"></label></div>
           <small id="edge-profile-preview-status" class="optimize-hint" aria-live="polite">Select one or more closed vectors to preview the profile side.</small>
