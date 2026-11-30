@@ -144,3 +144,4 @@ body{display:flex;flex-direction:column}
 .project-name{color:#bdc9d4}
 .top-actions button,.top-actions .primary{background:#171e25;border-color:#486d89;color:#edf3f8}
 .top-actions button:hover,.top-actions .primary:hover{background:#253544;border-color:#78a9ca;color:#fff}
+.top-actions .primary{font-size:18px}
