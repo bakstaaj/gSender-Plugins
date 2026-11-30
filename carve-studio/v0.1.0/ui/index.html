@@ -19,7 +19,7 @@
     "react/jsx-dev-runtime": "./vendor/react-jsx-dev-runtime.js"
   }
 }</script>
-  <script type="module" crossorigin src="./assets/index-DVQ8QoY6.js"></script>
+  <script type="module" crossorigin src="./assets/index-DL4PuKwC.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CS5ze9dH.css">
 </head>
 <body>
@@ -68,10 +68,10 @@
       <div class="field-row"><label for="stock-thickness">Thickness</label><div class="input-unit"><input id="stock-thickness" type="number" min="0.1" step="0.1" value="18"><span>mm</span></div></div>
       <label class="optimize-toggle"><input id="auto-stock-size" type="checkbox" checked> Auto-size from first import (+10%)</label>
       <label class="cam-label" for="nc-origin">NC XY origin (X0/Y0)<select id="nc-origin"><optgroup label="Stock reference (not part)"><option value="lower-left">Stock lower-left corner</option><option value="lower-center">Stock lower-center</option><option value="lower-right">Stock lower-right corner</option><option value="center-left">Stock center-left</option><option value="center">Stock center</option><option value="center-right">Stock center-right</option><option value="upper-left">Stock upper-left corner</option><option value="upper-center">Stock upper-center</option><option value="upper-right">Stock upper-right corner</option></optgroup><option value="manual">Manual point on design</option></select></label>
-      <small class="optimize-hint">Stock presets place X0/Y0 on the stock. Or choose Manual and click a point on the drawing. Z0 stays on the stock surface.</small>
+      <label class="cam-label" for="nc-z-origin">Z0 origin<select id="nc-z-origin"><option value="stock">Stock Surface</option><option value="bed">Bed Surface</option></select></label>
       <button id="place-nc-origin" type="button" aria-pressed="false">Place origin on design</button>
-      <small id="nc-origin-position" class="optimize-hint" aria-live="polite">Origin is set by the selected stock reference point.</small>
-      <div class="machine-limits-card"><div class="field-label">MACHINE TRAVEL LIMITS</div><small id="machine-limits-status" class="optimize-hint" aria-live="polite">Connect a CNC to detect maximum X/Y travel.</small><small class="optimize-hint">The dashed outline starts at the stock's lower-left corner and uses the controller's configured X/Y travel dimensions.</small><button id="refresh-machine-limits" type="button">Read machine limits</button></div>
+      <small id="nc-origin-position" class="optimize-hint" aria-live="polite" hidden></small>
+      <div class="machine-limits-card"><div class="field-label">MACHINE TRAVEL LIMITS</div><small id="machine-limits-status" class="optimize-hint" aria-live="polite">Connect a CNC to detect maximum X/Y travel.</small><button id="refresh-machine-limits" type="button">Read machine limits</button></div>
       </section>
       <section id="layers-panel" class="side-panel" hidden><div class="section-title layer-title">LAYERS <button class="quiet" id="add-layer">＋</button></div>
       <div id="layers" class="layers"></div>
