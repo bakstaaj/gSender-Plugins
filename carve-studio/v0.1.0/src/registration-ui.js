@@ -4,8 +4,10 @@ import {keys as publicKeys} from './n0jcg-license-public-keys.json';
 
 export function initRegistration(appVersion) {
   const get = id => document.getElementById(id);
-  const tabs = [get('editor-tab'), get('registration-tab')];
+  const pageNames = ['design','tool-library','registration'];
+  const tabs = [get('editor-tab'), get('tool-library-tab'), get('registration-tab')];
   const panels = tabs.map(tab => get(tab.getAttribute('aria-controls')));
+  const registrationPanel = get('registration-panel');
   const form = get('registration-form'), status = get('registration-message');
   const importButton = get('import-button'), fileInput = get('file-input');
   const client = createCarveLicense({
@@ -28,10 +30,15 @@ export function initRegistration(appVersion) {
     if (focus) tabs[index].focus();
   }
 
+  function showPage(name, focus = false) {
+    const index = pageNames.indexOf(name);
+    if (index !== -1) show(index, focus);
+  }
+
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => show(index));
     tab.addEventListener('keydown', event => {
-      const next = {ArrowLeft: 1 - index, ArrowRight: 1 - index, Home: 0, End: 1}[event.key];
+      const next = {ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1}[event.key];
       if (next === undefined) return;
       event.preventDefault();
       show(next, true);
@@ -94,7 +101,7 @@ export function initRegistration(appVersion) {
       const lease = await client.activate(get('registration-code').value, get('registration-email').value);
       updateRegistration(lease);
       status.textContent = 'Carve Studio is registered. SVG and DXF import is unlocked.';
-      if (!panels[1].hidden) get('return-to-design').focus();
+      if (!registrationPanel.hidden) get('return-to-design').focus();
     } catch (error) {
       status.classList.add('error');
       status.textContent = error.message;
@@ -184,7 +191,7 @@ export function initRegistration(appVersion) {
       updateRegistration(await client.applyOffline(responseField.value));
       responseField.value = '';
       status.textContent = 'Carve Studio is registered. SVG and DXF import is unlocked.';
-      if (!panels[1].hidden) get('return-to-design').focus();
+      if (!registrationPanel.hidden) get('return-to-design').focus();
     } catch (error) {
       showOfflineMessage(error.message, true);
     } finally {
@@ -198,6 +205,7 @@ export function initRegistration(appVersion) {
 
   return {
     canImportDrawing: () => registered,
-    openRegistration: () => show(1, true),
+    openRegistration: () => showPage('registration', true),
+    showPage,
   };
 }

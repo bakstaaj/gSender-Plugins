@@ -42,9 +42,8 @@ export function toolLabel(tool) {
   return 'T'+tool.number+' · '+tool.name;
 }
 
-export function initToolLibrary(onChange) {
+export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
   const get = id=>document.getElementById(id);
-  const dialog = get('tool-library-dialog');
   const list = get('library-tools');
   const form = get('library-tool-form');
   const fields = form.elements;
@@ -110,12 +109,10 @@ export function initToolLibrary(onChange) {
   }
 
   function openLibrary(tool) {
-    if (dialog.open) return;
     showTool(tool);
     renderList();
-    dialog.showModal();
+    navigateToLibrary();
   }
-  get('open-tool-library').addEventListener('click',()=>openLibrary(tools.find(tool=>tool.id===editingId)));
   get('add-profile-tool').addEventListener('click',()=>{
     openLibrary();
     fields.name.focus();
@@ -148,5 +145,7 @@ export function initToolLibrary(onChange) {
       status.textContent = 'Tool removed from the library.';
     }
   });
+  showTool();
+  renderList();
   return {get tools(){return tools;}};
 }
