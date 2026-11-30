@@ -148,3 +148,5 @@ body{display:flex;flex-direction:column}
 .top-actions button,.top-actions .primary{background:#171e25;border-color:#486d89;color:#edf3f8}
 .top-actions button:hover,.top-actions .primary:hover{background:#253544;border-color:#78a9ca;color:#fff}
 .top-actions .primary{font-size:18px}
+
+.edge-profile-choice svg path.stock-face{fill:#e8edf1;stroke:#a8b3bd;stroke-width:1}.edge-profile-choice svg path:not(.stock-face){stroke:#176b57;stroke-width:2.1}.edge-profile-orientation{margin:7px 0;color:#566675;font-size:11px;line-height:1.35}.edge-profile-rates{margin:10px 0}.edge-profile-rates>summary{font-weight:600;color:#35485a}.edge-profile-rates .cam-grid{margin-top:8px}
