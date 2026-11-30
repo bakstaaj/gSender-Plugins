@@ -130,3 +130,12 @@ body{display:flex;flex-direction:column}
 
 #canvas[data-tool="corner"] .vector{cursor:inherit}
 .machine-limits-card{margin-top:12px;padding:10px;border:1px solid #dce4eb;border-radius:7px;background:#f8fbfd}.machine-limits-card .field-label{margin:0 0 4px;color:#34485d;font-size:10px;font-weight:700;letter-spacing:.04em}.machine-limits-card .optimize-hint{display:block;margin:0 0 7px}.machine-limits-card .optimize-hint.error{color:#ad3e35}.machine-limits-card button{width:100%;min-height:32px;padding:5px 8px;border:1px solid #b8d6cb;border-radius:5px;background:#f3faf7;color:#176b58;font:inherit;font-size:12px}.machine-limits-card button:disabled{opacity:.65}.machine-limit-outline{fill:none;stroke:#315f90;stroke-width:1.8;stroke-dasharray:7 4;vector-effect:non-scaling-stroke}.machine-limit-label{fill:#315f90;font-size:3.5px;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:1.1px;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+
+/* Keep project actions and view controls visually consistent. */
+.top-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 12px;border-radius:6px;font-size:12px;line-height:1}
+.top-actions #undo,.top-actions #redo{width:34px;padding:0;font-size:16px}
+.top-actions .primary{padding:0 13px}
+.toolbar #zoom-label{display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:54px;padding:0 9px;border:1px solid #d8dee7;border-radius:6px;background:#fff;text-align:center}
+.toolbar #zoom-out,.toolbar #zoom-in,.toolbar #fit-view,.toolbar #fit-machine-limits{display:inline-flex;align-items:center;justify-content:center;height:32px;min-width:34px;padding:0 9px;border:1px solid #d8dee7;border-radius:6px;background:#fff;color:#354052;font-size:12px;line-height:1}
+.toolbar #zoom-out:hover,.toolbar #zoom-in:hover,.toolbar #fit-view:hover,.toolbar #fit-machine-limits:hover{border-color:#9cabbc;background:#f8fafc}
+.toolbar #fit-view,.toolbar #fit-machine-limits{min-width:42px}
