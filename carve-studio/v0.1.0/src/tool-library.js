@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'carve-studio-tools-v1';
-const TOOL_TYPES = {endmill:'Flat end mill',drill:'Drill bit',vbit:'V-bit'};
+const TOOL_TYPES = {endmill:'Flat end mill',bullnose:'Bullnose mill',drill:'Drill bit',vbit:'V-bit'};
 export const OPERATION_TOOL_TYPES = {profile:'endmill',drill:'drill',slot:'endmill',vgroove:'vbit','vgroove-flat':'vbit',pocket:'endmill'};
 const DEFAULT_TOOLS = [
   {id:'carve-studio-default-t1',name:'1mm FLAT END MILL',type:'endmill',number:1,diameter:1,angle:null,stepdown:.1,feed:30,plunge:10,rpm:10000},
@@ -24,18 +24,19 @@ export function readTool(input) {
 
   const {id,type} = input;
   const name = input.name.trim().slice(0,60);
-  const [number,diameter,angle,stepdown,feed,plunge,rpm] =
-    ['number','diameter','angle','stepdown','feed','plunge','rpm'].map(key=>Number(input[key]));
+  const [number,diameter,angle,stepdown,cornerRadius,feed,plunge,rpm] =
+    ['number','diameter','angle','stepdown','cornerRadius','feed','plunge','rpm'].map(key=>Number(input[key]));
   if (!Number.isSafeInteger(number) || number < 1 || number > 999 ||
     !Number.isFinite(diameter) || diameter < .01 || diameter > 10000 ||
     ![feed,plunge,rpm].every(value=>Number.isFinite(value) && value > 0) ||
     (type === 'vbit' ? !Number.isFinite(angle) || angle <= 0 || angle >= 180 :
-      !Number.isFinite(stepdown) || stepdown < .001)) return null;
-  return {id,name,type,number,diameter,angle:type==='vbit'?angle:null,stepdown:type==='vbit'?null:stepdown,feed,plunge,rpm};
+      !Number.isFinite(stepdown) || stepdown < .001) ||
+    (type === 'bullnose' && (!Number.isFinite(cornerRadius) || cornerRadius <= 0 || cornerRadius >= diameter/2))) return null;
+  return {id,name,type,number,diameter,angle:type==='vbit'?angle:null,cornerRadius:type==='bullnose'?cornerRadius:null,stepdown:type==='vbit'?null:stepdown,feed,plunge,rpm};
 }
 
 export function sameCutter(a,b) {
-  return a.type === b.type && a.diameter === b.diameter && a.angle === b.angle;
+  return a.type === b.type && a.diameter === b.diameter && a.angle === b.angle && (a.type !== 'bullnose' || a.cornerRadius === b.cornerRadius);
 }
 
 export function toolLabel(tool) {
@@ -72,8 +73,10 @@ export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
   function updateType() {
     const vbit = fields.type.value === 'vbit';
     get('library-angle-field').hidden = !vbit;
+    get('library-corner-radius-field').hidden = fields.type.value !== 'bullnose';
     get('library-stepdown-field').hidden = vbit;
     fields.angle.disabled = !vbit;
+    fields.cornerRadius.disabled = fields.type.value !== 'bullnose';
     fields.stepdown.disabled = vbit;
   }
 
@@ -83,7 +86,7 @@ export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
     fields.type.value = tool?.type || 'endmill';
     const used = new Set(tools.map(item=>item.number));
     const nextNumber = Array.from({length:999},(_,index)=>index+1).find(number=>!used.has(number));
-    for (const key of ['number','diameter','angle','stepdown','feed','plunge','rpm']) {
+    for (const key of ['number','diameter','angle','cornerRadius','stepdown','feed','plunge','rpm']) {
       fields[key].value = tool?.[key] ?? (key==='number' ? nextNumber ?? '' : '');
     }
     updateType();
@@ -122,6 +125,10 @@ export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const input = Object.fromEntries(new FormData(form));
+    if (input.type==='bullnose' && Number(input.cornerRadius)>=Number(input.diameter)/2) {
+      status.textContent = 'Bullnose corner radius must be smaller than half the cutter diameter.';
+      return;
+    }
     const tool = readTool({...input,id:editingId || crypto.randomUUID()});
     if (!tool) {
       status.textContent = 'Enter a name and valid tool values.';

@@ -283,11 +283,12 @@
       <label class="cam-label">Preset<select id="library-tools"></select></label>
       <form id="library-tool-form">
         <label class="cam-label">Tool name<input name="name" required maxlength="60"></label>
-        <label class="cam-label">Tool type<select name="type"><option value="endmill">Flat end mill</option><option value="drill">Drill bit</option><option value="vbit">V-bit</option></select></label>
+        <label class="cam-label">Tool type<select name="type"><option value="endmill">Flat end mill</option><option value="bullnose">Bullnose mill</option><option value="drill">Drill bit</option><option value="vbit">V-bit</option></select></label>
         <div class="cam-grid">
           <label>Tool number<input name="number" type="number" min="1" max="999" step="1" required></label>
           <label>Diameter (mm)<input name="diameter" type="number" min="0.01" max="10000" step="any" required></label>
           <label id="library-angle-field" hidden>Included angle (°)<input name="angle" type="number" min="0.01" max="179.99" step="any" required disabled></label>
+          <label id="library-corner-radius-field" hidden>Bullnose corner radius (mm)<input name="cornerRadius" type="number" min="0.001" step="any" required disabled></label>
           <label id="library-stepdown-field">Pass / peck depth (mm)<input name="stepdown" type="number" min="0.001" step="any" required></label>
           <label>Feed (mm/min)<input name="feed" type="number" min="0.001" step="any" required></label>
           <label>Plunge (mm/min)<input name="plunge" type="number" min="0.001" step="any" required></label>
