@@ -8,7 +8,7 @@ Source repository for gSender plugins maintained by Bakstaaj. Plugin version fol
 
 ## Plugins
 
-- [Carve Studio](carve-studio/v0.1.1/README.md) — version 0.1.1. Top-side vector design, SVG and DXF import, profile, drilling, V Groove, pocketing, and material-removal preview. [Download the Carve Studio v0.1.1 release ZIP](https://github.com/bakstaaj/gSender-Plugins/releases/download/carve-studio-v0.1.1/carve-studio-v0.1.1.zip).
+- [Carve Studio](carve-studio/v0.1.2/README.md) — version 0.1.2. Top-side vector design, SVG and DXF import, profile, drilling, V Groove, pocketing, and material-removal preview. [Download the Carve Studio v0.1.2 release ZIP](https://github.com/bakstaaj/gSender-Plugins/releases/download/carve-studio-v0.1.2/carve-studio-v0.1.2.zip).
 - [CAMLab](CAMLab/v0.1.24/README.md) — version 0.1.24; four-side top → front → back → bottom machining, stock-aware roughing, retained top tabs, and continuous spiral perimeter passes. [Download the CAMLab v0.1.24 release ZIP](https://github.com/bakstaaj/gSender-Plugins/releases/download/camlab-v0.1.24/camlab-v0.1.24.zip).
 - [Machine Event Notifications](machine-event-notifier/v0.1.21/README.md) — version 0.1.21; background gSender Wireless Control event monitoring with email and ntfy alerts, including controller alarm text in machine alert messages. The single-download helper package includes the plugin ZIP and supports automatic local pairing.
 - [CNC Job Setup](cnc-job-setup/v0.2.46/README.md) — version 0.2.46; configurable gSender streaming or Makera Z1 SD-card playback, with improved probe/tool prompts and alarm recovery.
