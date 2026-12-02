@@ -1,7 +1,7 @@
 {
   "id": "com.bakstaaj.carve-studio",
   "name": "Carve Studio",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Top-side vector design and toolpath workspace for gSender.",
   "engine": "1.7.0-Edge-2",
   "permissions": [

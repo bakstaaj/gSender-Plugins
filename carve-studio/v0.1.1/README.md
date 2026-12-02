@@ -4,7 +4,7 @@ Carve Studio is a top-side vector design and CAM workspace for gSender. Draw or 
 
 ## Install
 
-[Download Carve Studio v0.1.1 for gSender](https://github.com/bakstaaj/gSender-Plugins/releases/download/carve-studio-v0.1.1/carve-studio-v0.1.1.zip)
+[Download Carve Studio v0.1.2 for gSender](https://github.com/bakstaaj/gSender-Plugins/releases/download/carve-studio-v0.1.2/carve-studio-v0.1.2.zip)
 
 In a plugin-capable gSender Edge build, open **Tools → Plugins → Install a plugin** and select the ZIP. Then open **Tools → Carve Studio**.
 

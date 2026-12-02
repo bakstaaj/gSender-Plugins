@@ -64,3 +64,12 @@ test('an inward offset splits a narrow bridge into separate closed contours', ()
   assert.ok(result.every(component=>component.length===1));
   assert.deepEqual(offsetVectorRegion([contour.points],-6),[]);
 });
+
+test('offset regions can be offset again using their returned array-form coordinates', () => {
+  const outer = [[{x:0,y:0},{x:30,y:0},{x:30,y:20},{x:0,y:20}]];
+  const first = offsetVectorRegion(outer,4);
+  const second = offsetVectorRegion(first.flat(),-2);
+  assert.equal(first.length,1);
+  assert.equal(second.length,1);
+  assert.deepEqual(limits(second[0][0]),[-2,-2,32,22]);
+});

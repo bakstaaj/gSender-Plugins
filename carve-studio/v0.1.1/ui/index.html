@@ -19,8 +19,8 @@
     "react/jsx-dev-runtime": "./vendor/react-jsx-dev-runtime.js"
   }
 }</script>
-  <script type="module" crossorigin src="./assets/index-C08-0l47.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-W6baqq9p.css">
+  <script type="module" crossorigin src="./assets/index-DLNXBivH.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Dpr4u7Sn.css">
 </head>
 <body>
   <header class="topbar">
@@ -211,23 +211,20 @@
       <div class="panel-heading"><span>TOOLPATHS</span></div>
       <div id="cam-operations">
         <details class="operation-section"><summary>Edge Forming</summary>
-          <p>Preview a raised or recessed edge profile relative to the selected closed vector.</p>
+          <p>Cut a selected edge profile along a closed vector. The ISO preview shows a simple square channel; the inset shows the selected cross-section.</p>
           <fieldset class="edge-profile-style-picker">
-            <legend>Profile style</legend>
+            <legend>Edge shape</legend>
             <div class="edge-profile-style-grid">
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="roundover" aria-pressed="true"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H20A9 9 0 0 1 29 13A8 8 0 0 1 37 21V29H45"/></svg><span>Roundover</span></button>
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="beading" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H17V10H20A7 7 0 0 1 34 10V21H38V29H45"/></svg><span>Beading</span></button>
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="cove" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H20A9 9 0 0 0 29 13A8 8 0 0 0 37 21V29H45"/></svg><span>Cove</span></button>
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="chamfer" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H20L37 21V29H45"/></svg><span>Chamfer</span></button>
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="roman-ogee" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H18C26 4 28 8 28 12S31 18 36 20S39 24 39 29H45"/></svg><span>Roman ogee</span></button>
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="ogee-fillet" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H17V8H22C29 8 29 13 34 15S39 18 39 23V29H45"/></svg><span>Ogee fillet</span></button>
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="edge-bead" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H17A10 10 0 0 1 37 14V29H45"/></svg><span>Edge bead</span></button>
-              <button type="button" class="edge-profile-choice" data-edge-profile-style="rabbet" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" d="M3 4H20V13H28V21H36V29H45V4Z"/><path d="M3 4H20V13H37V21H45V29"/></svg><span>Rabbet</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="chamfer" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" fill-rule="evenodd" d="M3 4H45V29H3Z M18 4L43 29H18Z"/><path d="M3 4H18L43 29"/></svg><span>Chamfer</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="roundover" aria-pressed="true"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" fill-rule="evenodd" d="M3 4H45V29H3Z M18 4A13 13 0 0 1 31 17V29H45V4Z"/><path d="M3 4H18A13 13 0 0 1 31 17V29"/></svg><span>Roundover</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="cove" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" fill-rule="evenodd" d="M3 4H45V29H3Z M18 4A13 13 0 0 0 31 17V29H45V4Z"/><path d="M3 4H18A13 13 0 0 0 31 17V29"/></svg><span>Cove</span></button>
+              <button type="button" class="edge-profile-choice" data-edge-profile-style="custom" aria-pressed="false"><svg viewBox="0 0 48 32" aria-hidden="true"><path class="stock-face" fill-rule="evenodd" d="M3 4H45V29H3Z M15 4V26H33V4Z"/><path d="M3 4H15V26H33V4H45"/></svg><span>Square channel</span></button>
             </div>
           </fieldset>
           <label class="cam-label" for="edge-profile-side">Profile side<select id="edge-profile-side"><option value="inside">Inside of selected edge</option><option value="outside">Outside of selected edge</option></select></label>
-          <div class="cam-grid"><label>Profile width (mm)<input id="edge-profile-width" type="number" min="0.1" step="0.1" value="18"></label><label>Profile height (mm)<input id="edge-profile-height" type="number" min="0.1" step="0.1" value="18"></label></div>
-          <p class="edge-profile-orientation">Stock top is at the upper left; the stock side runs down toward the lower right.</p>
+          <div class="cam-grid" id="edge-profile-size-fields"><label>Width (mm)<input id="edge-profile-width" type="number" min="0.1" step="0.1" value="8"></label><label>Depth (mm)<input id="edge-profile-height" type="number" min="0.1" step="0.1" value="8"></label></div>
+          <label class="cam-label" id="edge-profile-radius-field" hidden>Radius (mm)<input id="edge-profile-radius" type="number" min="0.1" step="0.1" value="8"></label>
+          <p class="edge-profile-orientation">The ISO preview shows the edge as a square channel. The inset shows the selected finished cross-section.</p>
           <label class="cam-label">Roughing tool<select id="edge-profile-rough-tool"></select></label>
           <small id="edge-profile-rough-help" class="optimize-hint">Recommended: a flat end mill smaller than the profile width.</small>
           <label class="cam-label">Finishing tool<select id="edge-profile-finish-tool"></select></label>

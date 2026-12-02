@@ -65,7 +65,8 @@ function clip(type, subject, clipPaths, result, fill = PolyFillType.pftNonZero) 
 }
 
 export function normalizeVectorRings(rings) {
-  const paths = rings.map(points => points.map(({x,y}) => {
+  const paths = rings.map(points => points.map(point => {
+    const [x,y] = Array.isArray(point) ? point : [point.x,point.y];
     if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x)>1e8 || Math.abs(y)>1e8) {
       throw Error('A selected outline has invalid coordinates.');
     }
