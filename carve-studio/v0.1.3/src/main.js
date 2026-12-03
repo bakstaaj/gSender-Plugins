@@ -59,6 +59,7 @@ document.addEventListener('click', event => {
   profileStatus(registration.trialMessage(), true);
 }, true);
 const toolLibrary = initToolLibrary(renderToolSelectors,()=>registration.showPage('tool-library'));
+registration.onAccountChange(account => toolLibrary.setAccountScope(account?.id));
 const textFontUrls={anton:antonFontUrl,oswald:oswaldFontUrl,bebas:bebasFontUrl,barlow:barlowFontUrl,alfa:alfaFontUrl,shortstack:shortStackFontUrl},textFontCache=new Map(),importedFontRecords=new Map();let pendingTextFontValue='',reliefSvgFontCache=null;
 
 const drawingToolFields = ['array-layout','array-columns','array-rows','array-pitch-x','array-pitch-y',

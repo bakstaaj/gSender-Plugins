@@ -5,7 +5,7 @@ Source repository for gSender plugins maintained by Bakstaaj. Plugin version fol
 ## Companion software
 
 - [gSender Machine Simulator](machine-simulator/v0.1.1/README.md) — standalone Windows GRBL / grblHAL TCP simulator with reusable stock library, per-profile tool setter simulation, installer, and start/stop/launch controls. [Download the v0.1.1 installer package](https://github.com/bakstaaj/gSender-Plugins/releases/download/machine-simulator-v0.1.1/gSender-Machine-Simulator-v0.1.1.zip).
-- [Carve Studio Standalone Web App](carve-studio/v0.1.3/README-standalone.md) — runs in a browser without gSender, with local project storage and G-code downloads. [Open carve-studio.app](https://carve-studio.app) · [Download standalone package](https://github.com/bakstaaj/gSender-Plugins/releases/download/carve-studio-standalone-v0.1.3/carve-studio-standalone-v0.1.3.zip).
+- [Carve Studio Standalone Web App](carve-studio/v0.1.3/README-standalone.md) — runs in a browser without gSender, with email-code accounts, a 14-day trial, local project and account-scoped tool storage, and G-code downloads. [Open carve-studio.app](https://carve-studio.app) · [Download standalone package](https://github.com/bakstaaj/gSender-Plugins/releases/download/carve-studio-standalone-v0.1.3/carve-studio-standalone-v0.1.3.zip).
 
 ## Plugins
 

@@ -4,6 +4,8 @@ import {keys as publicKeys} from './n0jcg-license-public-keys.json';
 
 const TRIAL_STORAGE_KEY = 'com.bakstaaj.carve-studio.trial-started-at.v1';
 const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
+const ACCOUNT_API = 'https://api.carve-studio.app/api/v1/carve';
+const ACCOUNT_EMAIL_KEY = 'carve-studio-account-email-v1';
 
 export function initRegistration(appVersion) {
   const get = id => document.getElementById(id);
@@ -23,6 +25,60 @@ export function initRegistration(appVersion) {
   });
   let registered = false;
   let trialStartedAt = 0;
+  let account = null;
+  let accountLoadState = standaloneBuild ? 'loading' : 'unused';
+  let accountChangeHandler = () => {};
+  let pendingEmail = '';
+
+  async function accountRequest(path, body) {
+    const response = await fetch(ACCOUNT_API + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      redirect: 'error',
+      headers: body === undefined ? {Accept: 'application/json'} : {'Content-Type': 'application/json', Accept: 'application/json'},
+      ...(body === undefined ? {} : {body: JSON.stringify(body)}),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw Error(result.error || 'Account service request failed.');
+    return result;
+  }
+
+  function setAccount(next, state = 'ready') {
+    account = next;
+    accountLoadState = state;
+    accountChangeHandler(account);
+    renderAccount();
+  }
+
+  function renderAccount() {
+    if (!standaloneBuild) return;
+    const signedIn = Boolean(account);
+    get('account-summary').textContent = accountLoadState === 'loading' ? 'Checking sign-in…'
+      : accountLoadState === 'error' ? 'Could not reach the account service. Try again when connected.'
+        : signedIn ? (account.paid ? 'License active.' : account.trial_expires_at * 1000 > Date.now() ? 'Your trial is active.' : 'Your trial has ended.')
+          : 'Sign in or create an account to start a 14-day trial.';
+    get('account-email-form').hidden = signedIn || accountLoadState === 'loading' || Boolean(pendingEmail);
+    get('account-code-form').hidden = signedIn || !pendingEmail;
+    get('account-signed-in').hidden = !signedIn;
+    if (signedIn) {
+      get('account-email-label').textContent = account.email;
+      get('account-license-form').hidden = Boolean(account.paid);
+    }
+    updateTrialStatus();
+  }
+
+  async function refreshAccount() {
+    if (!standaloneBuild) return;
+    try {
+      const result = await accountRequest('/me');
+      pendingEmail = '';
+      setAccount(result.account);
+    } catch (error) {
+      if (/not signed in/i.test(error.message)) setAccount(null);
+      else setAccount(null, 'error');
+    }
+  }
 
   function initializeTrial() {
     if (standaloneBuild) return;
@@ -48,17 +104,33 @@ export function initRegistration(appVersion) {
   }
 
   function canGenerateGcode() {
-    return registered || standaloneBuild || trialRemainingMs() > 0;
+    if (registered) return true;
+    if (standaloneBuild) return Boolean(account?.paid || Number(account?.trial_expires_at) * 1000 > Date.now());
+    return trialRemainingMs() > 0;
   }
 
   function updateTrialStatus() {
-    if (registered) return;
-    const mode = get('registration-mode');
-    if (standaloneBuild) {
-      mode.textContent = 'Trial mode';
-      get('registration-trial-copy').textContent = 'Design parts and generate toolpaths in the trial. Register to import SVG and DXF drawings.';
+    if (registered) {
+      get('registration-mode').textContent = 'Registered on this browser';
       return;
     }
+    const mode = get('registration-mode');
+    if (standaloneBuild) {
+      if (accountLoadState === 'loading') mode.textContent = 'Checking account…';
+      else if (accountLoadState === 'error') mode.textContent = 'Account service unavailable';
+      else if (!account) mode.textContent = 'Sign in for a 14-day trial';
+      else if (account.paid) mode.textContent = `Registered · code ending in ${account.license_suffix || '····'}`;
+      else if (Number(account.trial_expires_at) * 1000 > Date.now()) {
+        const remaining = Number(account.trial_expires_at) * 1000 - Date.now();
+        const days = Math.max(1, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
+        mode.textContent = `14-day trial · ${days} day${days === 1 ? '' : 's'} remaining`;
+      } else mode.textContent = 'Trial ended · activate a license to generate G-code';
+      get('registration-title').textContent = 'Carve Studio account';
+      get('registration-trial-copy').textContent = 'Create an account or sign in with an emailed code. Your 14-day trial starts after the first verified sign-in. SVG and DXF import requires a registered license. Projects and tool libraries stay in this browser.';
+      return;
+    }
+    get('registration-title').textContent = 'Carve Studio registration';
+    get('registration-trial-copy').textContent = 'Generate toolpaths and G-code for 14 days in this gSender profile. SVG and DXF import requires registration.';
     const remaining = trialRemainingMs();
     if (remaining > 0) {
       const days = Math.max(1, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
@@ -68,7 +140,10 @@ export function initRegistration(appVersion) {
     }
   }
 
-  window.setInterval(updateTrialStatus, 60 * 1000);
+  window.setInterval(() => {
+    updateTrialStatus();
+    if (standaloneBuild) renderAccount();
+  }, 60 * 1000);
 
   function show(index, focus = false) {
     tabs.forEach((tab, i) => {
@@ -108,6 +183,13 @@ export function initRegistration(appVersion) {
     get('registration-email').value = '';
   }
 
+  if (standaloneBuild) {
+    get('standalone-account').hidden = false;
+    get('registration-tab').textContent = 'Account';
+    get('registration-form').hidden = true;
+    get('offline-registration').hidden = true;
+    try { get('account-email').value = localStorage.getItem(ACCOUNT_EMAIL_KEY) || ''; } catch { /* optional convenience */ }
+  }
   updateTrialStatus();
 
   get('return-to-design').addEventListener('click', () => show(0, true));
@@ -251,17 +333,112 @@ export function initRegistration(appVersion) {
     }
   });
 
+  if (standaloneBuild) {
+    const accountMessage = get('account-message');
+    function accountNotice(message, error = false) {
+      accountMessage.classList.toggle('error', error);
+      accountMessage.textContent = message;
+    }
+
+    get('account-email-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = get('account-send-code');
+      const email = get('account-email').value.trim().toLowerCase();
+      button.disabled = true;
+      accountNotice('Sending sign-in code…');
+      try {
+        await accountRequest('/auth/request', {email});
+        pendingEmail = email;
+        try { localStorage.setItem(ACCOUNT_EMAIL_KEY, email); } catch { /* optional convenience */ }
+        get('account-code-email').textContent = email;
+        get('account-code').value = '';
+        renderAccount();
+        accountNotice('Enter the six-digit code from your email.');
+        get('account-code').focus();
+      } catch (error) {
+        accountNotice(error.message || 'Could not send a sign-in code.', true);
+      } finally { button.disabled = false; }
+    });
+
+    get('account-code-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = get('account-verify-code');
+      button.disabled = true;
+      accountNotice('Verifying code…');
+      try {
+        const result = await accountRequest('/auth/verify', {email: pendingEmail, code: get('account-code').value.trim()});
+        pendingEmail = '';
+        setAccount(result.account);
+        accountNotice('Signed in. Projects and tool libraries remain in this browser.');
+      } catch (error) {
+        accountNotice(error.message || 'Could not verify the sign-in code.', true);
+      } finally { button.disabled = false; }
+    });
+
+    get('account-resend-code').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      accountNotice('Requesting another code…');
+      try {
+        await accountRequest('/auth/request', {email: pendingEmail});
+        accountNotice('A new sign-in code is on its way.');
+      } catch (error) { accountNotice(error.message || 'Could not resend the code.', true); }
+      finally { button.disabled = false; }
+    });
+
+    get('account-change-email').addEventListener('click', () => {
+      pendingEmail = '';
+      get('account-code').value = '';
+      renderAccount();
+      accountNotice('');
+      get('account-email').focus();
+    });
+
+    get('account-license-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = get('account-activate-license');
+      button.disabled = true;
+      accountNotice('Checking license…');
+      try {
+        await accountRequest('/license/activate', {license_code: get('account-license-code').value.trim()});
+        get('account-license-code').value = '';
+        await refreshAccount();
+        accountNotice('License activated. G-code generation is unlocked for this account.');
+      } catch (error) { accountNotice(error.message || 'Could not activate this license.', true); }
+      finally { button.disabled = false; }
+    });
+
+    get('account-sign-out').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await accountRequest('/auth/logout', {});
+        pendingEmail = '';
+        setAccount(null);
+        accountNotice('You have signed out.');
+      } catch (error) { accountNotice(error.message || 'Could not sign out while offline.', true); }
+      finally { button.disabled = false; }
+    });
+
+    void refreshAccount();
+  }
+
   void client.restore().then(lease => {
     if (lease && !registered) updateRegistration(lease);
   });
 
   return {
-    canImportDrawing: () => registered,
+    canImportDrawing: () => registered || (standaloneBuild && Boolean(account?.paid)),
     canGenerateGcode,
     trialMessage: () => {
       updateTrialStatus();
-      return 'The 14-day trial has ended. Activate Carve Studio to generate or export G-code.';
+      if (standaloneBuild && !account) return accountLoadState === 'error'
+        ? 'Sign in to verify your trial or license before generating G-code.'
+        : 'Sign in or create an account to generate G-code.';
+      return standaloneBuild ? 'The 14-day trial has ended. Activate a license to generate or export G-code.'
+        : 'The 14-day trial has ended. Activate Carve Studio to generate or export G-code.';
     },
+    onAccountChange(handler) { accountChangeHandler = handler; handler(account); },
     openRegistration: () => showPage('registration', true),
     showPage,
   };

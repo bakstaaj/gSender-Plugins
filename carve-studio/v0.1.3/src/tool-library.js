@@ -1,3 +1,5 @@
+import {standaloneBuild} from './host-api.js';
+
 const STORAGE_KEY = 'carve-studio-tools-v1';
 const TOOL_TYPES = {endmill:'Flat end mill',bullnose:'Bullnose mill',drill:'Drill bit',vbit:'V-bit'};
 export const OPERATION_TOOL_TYPES = {profile:'endmill',drill:'drill',slot:'endmill',vgroove:'vbit','vgroove-flat':'vbit',pocket:'endmill'};
@@ -52,23 +54,36 @@ export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
   const remove = get('remove-library-tool');
   let editingId = '';
   let tools = [];
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    if (Array.isArray(saved)) tools = saved.map(readTool).filter(Boolean);
-  } catch {
-    // The manual settings are always available.
+  let accountScope = standaloneBuild ? 'guest' : '';
+
+  function currentStorageKey(scope = accountScope) {
+    return standaloneBuild ? `${STORAGE_KEY}:${scope}` : STORAGE_KEY;
   }
-  let seeded = false;
-  for (const tool of DEFAULT_TOOLS) {
-    if (tools.some(existing=>existing.number===tool.number)) continue;
-    tools.push({...tool});
-    seeded = true;
+
+  function loadTools(scope = accountScope) {
+    tools = [];
+    try {
+      let raw = localStorage.getItem(currentStorageKey(scope));
+      if (!raw && standaloneBuild && scope === 'guest') raw = localStorage.getItem(STORAGE_KEY);
+      const saved = JSON.parse(raw || '[]');
+      if (Array.isArray(saved)) tools = saved.map(readTool).filter(Boolean);
+    } catch {
+      // The manual settings are always available.
+    }
+    let seeded = false;
+    for (const tool of DEFAULT_TOOLS) {
+      if (tools.some(existing => existing.number === tool.number)) continue;
+      tools.push({...tool});
+      seeded = true;
+    }
+    tools.sort((a,b)=>a.number-b.number);
+    if (seeded) {
+      try { localStorage.setItem(currentStorageKey(scope), JSON.stringify(tools)); }
+      catch { /* Keep the bundled presets available for this session. */ }
+    }
   }
-  tools.sort((a,b)=>a.number-b.number);
-  if (seeded) {
-    try { localStorage.setItem(STORAGE_KEY,JSON.stringify(tools)); }
-    catch { /* Keep the bundled presets available for this session. */ }
-  }
+
+  loadTools();
 
   function updateType() {
     const vbit = fields.type.value === 'vbit';
@@ -101,7 +116,7 @@ export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
 
   function persist(next) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(currentStorageKey(), JSON.stringify(next));
       tools = next;
       onChange();
       return true;
@@ -154,5 +169,17 @@ export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
   });
   showTool();
   renderList();
-  return {get tools(){return tools;}};
+  return {
+    get tools(){return tools;},
+    setAccountScope(accountId) {
+      if (!standaloneBuild) return;
+      const nextScope = accountId ? 'account-' + String(accountId).replace(/[^a-zA-Z0-9_-]/g, '') : 'guest';
+      if (nextScope === accountScope) return;
+      accountScope = nextScope;
+      loadTools();
+      showTool();
+      renderList();
+      onChange();
+    },
+  };
 }
