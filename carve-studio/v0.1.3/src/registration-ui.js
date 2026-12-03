@@ -1,4 +1,4 @@
-import {file} from '@sienci/gsender-plugin-sdk';
+import {saveFile} from './host-api.js';
 import {createCarveLicense, OFFLINE_ACTIVATION_URL} from './license.js';
 import {keys as publicKeys} from './n0jcg-license-public-keys.json';
 
@@ -156,7 +156,7 @@ export function initRegistration(appVersion) {
     const button = event.currentTarget;
     button.disabled = true;
     try {
-      const result = await file.openSaveDialog({
+      const result = await saveFile({
         content: requestField.value,
         options: {defaultFileName: 'carve-studio-request.txt', title: 'Save activation request',
           filters: [{name: 'Text files', extensions: ['txt']}]},

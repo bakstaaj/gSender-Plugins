@@ -157,3 +157,7 @@ body{display:flex;flex-direction:column}
 .edge-profile-tab-controls{margin:10px 0;padding-top:8px;border-top:1px solid var(--border,#d8dfe8)}
 
 .toolpath-group-heading{padding:7px 5px 2px;border-top:1px solid #d8dfe8;color:#48596c;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}.toolpath-group-heading:first-child{border-top:0;padding-top:2px}.toolpath-group-final{color:#176c5d}
+.standalone-build .machine-limits-card,
+.standalone-build #fit-machine-limits,
+.standalone-build #send-height-map,
+.standalone-build #load-visualizer{display:none!important}

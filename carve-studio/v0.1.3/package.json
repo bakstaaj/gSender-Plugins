@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:standalone": "vite build --config vite.standalone.config.js",
+    "preview:standalone": "vite preview --config vite.standalone.config.js --host 127.0.0.1",
+    "deploy:cloudflare": "npm run build:standalone && npx wrangler deploy",
     "deploy:local": "npm run build && C:\\msys64\\usr\\bin\\bash.exe ./deploy-local.sh"
   },
   "dependencies": {
