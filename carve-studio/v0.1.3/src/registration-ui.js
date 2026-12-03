@@ -1,6 +1,9 @@
-import {saveFile} from './host-api.js';
+import {saveFile, standaloneBuild} from './host-api.js';
 import {createCarveLicense, OFFLINE_ACTIVATION_URL} from './license.js';
 import {keys as publicKeys} from './n0jcg-license-public-keys.json';
+
+const TRIAL_STORAGE_KEY = 'com.bakstaaj.carve-studio.trial-started-at.v1';
+const TRIAL_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function initRegistration(appVersion) {
   const get = id => document.getElementById(id);
@@ -19,6 +22,53 @@ export function initRegistration(appVersion) {
     },
   });
   let registered = false;
+  let trialStartedAt = 0;
+
+  function initializeTrial() {
+    if (standaloneBuild) return;
+    try {
+      const stored = Number(window.localStorage.getItem(TRIAL_STORAGE_KEY));
+      if (Number.isFinite(stored) && stored > 0) {
+        trialStartedAt = stored;
+        return;
+      }
+      trialStartedAt = Date.now();
+      window.localStorage.setItem(TRIAL_STORAGE_KEY, String(trialStartedAt));
+    } catch (error) {
+      console.warn('Carve Studio could not save its local trial start:', error);
+      trialStartedAt = Date.now();
+    }
+  }
+
+  initializeTrial();
+
+  function trialRemainingMs() {
+    if (!trialStartedAt) return 0;
+    return Math.max(0, trialStartedAt + TRIAL_DURATION_MS - Date.now());
+  }
+
+  function canGenerateGcode() {
+    return registered || standaloneBuild || trialRemainingMs() > 0;
+  }
+
+  function updateTrialStatus() {
+    if (registered) return;
+    const mode = get('registration-mode');
+    if (standaloneBuild) {
+      mode.textContent = 'Trial mode';
+      get('registration-trial-copy').textContent = 'Design parts and generate toolpaths in the trial. Register to import SVG and DXF drawings.';
+      return;
+    }
+    const remaining = trialRemainingMs();
+    if (remaining > 0) {
+      const days = Math.max(1, Math.ceil(remaining / (24 * 60 * 60 * 1000)));
+      mode.textContent = `14-day trial · ${days} day${days === 1 ? '' : 's'} remaining`;
+    } else {
+      mode.textContent = 'Trial ended · register to generate G-code';
+    }
+  }
+
+  window.setInterval(updateTrialStatus, 60 * 1000);
 
   function show(index, focus = false) {
     tabs.forEach((tab, i) => {
@@ -57,6 +107,8 @@ export function initRegistration(appVersion) {
     get('registration-code').value = '';
     get('registration-email').value = '';
   }
+
+  updateTrialStatus();
 
   get('return-to-design').addEventListener('click', () => show(0, true));
 
@@ -205,6 +257,11 @@ export function initRegistration(appVersion) {
 
   return {
     canImportDrawing: () => registered,
+    canGenerateGcode,
+    trialMessage: () => {
+      updateTrialStatus();
+      return 'The 14-day trial has ended. Activate Carve Studio to generate or export G-code.';
+    },
     openRegistration: () => showPage('registration', true),
     showPage,
   };

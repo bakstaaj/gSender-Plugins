@@ -48,7 +48,7 @@ On first launch, Carve Studio opens the editable `Welcome` example project. Exis
 
 ## Trial and registration
 
-The trial supports drawing, editing, saving projects, and generating toolpaths. SVG and DXF drawing import unlocks after registration.
+The gSender plugin provides a 14-day trial from its first launch in each local gSender profile. The trial supports drawing, editing, saving projects, and generating or exporting G-code. SVG and DXF imports remain locked until registration. After 14 days, existing projects and designs remain editable, but toolpath generation and G-code exports require registration. The trial runs locally in gSender; no user account or login is required.
 
 Open **Registration** and use **Copy checkout link** or scan the Stripe QR code. If your gSender computer has internet access, enter your purchase email and the code from the N0JCG license email, then select **Activate license**.
 

@@ -51,6 +51,13 @@ function trackMachineState(){machineStateUnsubscribe?.();if(!subscribeSelector)r
 function updateNcOriginControls(){const manual=$('#nc-origin').value==='manual'&&ncOriginManual;$('#place-nc-origin').textContent=ncOriginPicking?'Cancel origin placement':manual?'Move origin on design':'Place origin on design';$('#place-nc-origin').setAttribute('aria-pressed',String(ncOriginPicking));$('#nc-origin-position').textContent=ncOriginPicking?'Click a point on the drawing to set X0/Y0. Click Cancel to stop.':manual?`Manual design point: X ${ncOriginManual.x.toFixed(3)} · Y ${ncOriginManual.y.toFixed(3)} mm`:'Stock presets reference the stock edges and center.';updateNcOriginMarker()}
 function setNcOriginPicking(picking){if(!picking&&$('#nc-origin').value==='manual'&&!ncOriginManual)$('#nc-origin').value=ncOriginPreviousStock;ncOriginPicking=picking;canvas.classList.toggle('picking-nc-origin',picking);if(picking)canvas.style.cursor='crosshair';else if(activeTool==='select')canvas.style.cursor='';updateNcOriginControls()}
 const registration = initRegistration(pluginManifest.version);
+const trialGcodeActions = '#preview-profile,#preview-drill,#preview-vgroove,#preview-vgroove-flat,#preview-slot,#preview-pocket,#preview-inlay,#generate-edge-profile,#build-combined-nc,#save-gcode,#load-visualizer,#send-height-map,[data-job-action="save"]';
+document.addEventListener('click', event => {
+  if (!event.target.closest(trialGcodeActions) || registration.canGenerateGcode()) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  profileStatus(registration.trialMessage(), true);
+}, true);
 const toolLibrary = initToolLibrary(renderToolSelectors,()=>registration.showPage('tool-library'));
 const textFontUrls={anton:antonFontUrl,oswald:oswaldFontUrl,bebas:bebasFontUrl,barlow:barlowFontUrl,alfa:alfaFontUrl,shortstack:shortStackFontUrl},textFontCache=new Map(),importedFontRecords=new Map();let pendingTextFontValue='',reliefSvgFontCache=null;
 
