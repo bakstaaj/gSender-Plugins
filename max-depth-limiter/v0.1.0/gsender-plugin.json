@@ -1,0 +1,19 @@
+{
+  "id": "com.bakstaaj.max-depth-limiter",
+  "name": "Max Depth Limiter",
+  "version": "0.1.0",
+  "description": "Capture the stock depth from a spoilboard WPOS reading, set a precise maximum, and load a capped NC program into the visualizer.",
+  "engine": ">=1.7.0-Edge-3",
+  "permissions": ["visualizer:load", "redux:read"],
+  "ui": {
+    "entry": "ui/index.html",
+    "contributions": [
+      { "slot": "tools-page", "route": "max-depth-limiter", "label": "Max Depth Limiter" },
+      { "slot": "visualizer-overlay", "label": "Max Depth", "icon": "↕" }
+    ]
+  },
+  "capabilities": {
+    "requestTypes": ["gcode:load:to:visualizer", "redux:get:state"],
+    "allowedFunctions": ["gcode", "redux"]
+  }
+}

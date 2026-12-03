@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Max Depth</title>
+  </head>
+  <body>
+    <main id="app">
+      <header><h1>Max Depth</h1></header>
+      <section class="controls">
+        <label class="file-picker">
+          <span id="loadLabel">Load NC File</span>
+          <input id="file" type="file" accept=".nc,.gcode,.tap,.ngc,.cnc,.txt" />
+        </label>
+        <div id="fileName" class="file-name"></div>
+
+        <div class="wpos-row">
+          <span>WPOS Z</span>
+          <strong id="currentWpos">—</strong>
+          <span class="unit">mm</span>
+          <button id="readWpos" class="secondary" type="button" disabled>Read WPOS</button>
+        </div>
+
+        <label class="depth-label" for="maxDepth">Max Depth</label>
+        <div class="depth-control">
+          <button id="shallower" type="button" aria-label="Decrease max depth">−</button>
+          <input id="maxDepth" type="number" min="0" inputmode="decimal" disabled />
+          <button id="deeper" type="button" aria-label="Increase max depth">+</button>
+          <span id="units" class="unit">mm</span>
+        </div>
+
+        <button id="apply" class="primary" type="button" disabled>Apply to NC</button>
+        <div id="status" role="status" aria-live="polite"></div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
