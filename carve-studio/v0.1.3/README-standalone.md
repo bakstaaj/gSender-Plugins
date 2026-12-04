@@ -10,6 +10,8 @@ Serve the contents of this folder from any static web server, then open its `ind
 
 The included `Welcome.carve` example loads on first visit. Use **Open project** and **Save project** to move `.carve` project files between browsers.
 
+The Tool Library includes a default **T99 Custom Bit** and lets you add custom router-bit presets. Custom Edge Forming uses the selected custom bit's tool number and diameter for its outside spiral path; set the cut depth and shared feeds and speeds in the Edge Forming panel.
+
 Standalone mode does not connect to gSender, send G-code to the gSender visualizer or Surface Height Map plugin, or read machine travel limits. Download the generated `.nc`/G-code file and load it into your preferred sender or simulator.
 
 ## Accounts and trial

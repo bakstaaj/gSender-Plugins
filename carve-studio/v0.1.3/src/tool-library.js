@@ -1,7 +1,7 @@
 import {standaloneBuild} from './host-api.js';
 
 const STORAGE_KEY = 'carve-studio-tools-v1';
-const TOOL_TYPES = {endmill:'Flat end mill',bullnose:'Bullnose mill',drill:'Drill bit',vbit:'V-bit'};
+const TOOL_TYPES = {endmill:'Flat end mill',bullnose:'Bullnose mill',drill:'Drill bit',vbit:'V-bit',custom:'Custom router bit'};
 export const OPERATION_TOOL_TYPES = {profile:'endmill',drill:'drill',slot:'endmill',vgroove:'vbit','vgroove-flat':'vbit',pocket:'endmill'};
 const DEFAULT_TOOLS = [
   {id:'carve-studio-default-t1',name:'1mm FLAT END MILL',type:'endmill',number:1,diameter:1,angle:null,stepdown:.1,feed:30,plunge:10,rpm:10000},
@@ -17,7 +17,8 @@ const DEFAULT_TOOLS = [
   {id:'carve-studio-default-t15',name:'5mm DRILL BIT',type:'drill',number:15,diameter:5,angle:null,stepdown:.5,feed:50,plunge:25,rpm:10000},
   {id:'carve-studio-default-t16',name:'6mm DRILL BIT',type:'drill',number:16,diameter:6,angle:null,stepdown:1,feed:50,plunge:25,rpm:10000},
   {id:'carve-studio-default-t20',name:'60 DEG 3.175mm',type:'vbit',number:20,diameter:3.175,angle:60,stepdown:null,feed:100,plunge:50,rpm:10000},
-  {id:'carve-studio-default-t21',name:'90 DEG 12.7MM',type:'vbit',number:21,diameter:12.7,angle:90,stepdown:null,feed:1500,plunge:500,rpm:10000}
+  {id:'carve-studio-default-t21',name:'90 DEG 12.7MM',type:'vbit',number:21,diameter:12.7,angle:90,stepdown:null,feed:1500,plunge:500,rpm:10000},
+  {id:'carve-studio-default-t99',name:'Custom Bit',type:'custom',number:99,diameter:6,angle:null,stepdown:1,feed:800,plunge:250,rpm:12000}
 ];
 
 export function readTool(input) {
