@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Carve Studio</title>
   <style>.gcode-preview{display:none!important}</style>
-  <script type="module" crossorigin src="./assets/index-DcuuD7An.js"></script>
+  <script type="module" crossorigin src="./assets/index-tPx7wIkQ.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-t7mLooFj.css">
 </head>
 <body>
@@ -279,7 +279,8 @@
             <label>Plug border (mm)<input id="inlay-border" type="number" min="1" step="1" value="6"></label>
             <label>Safe Z (mm)<input id="inlay-safez" type="number" min="0.1" step="0.1" value="5"></label>
           </div>
-          <small class="optimize-hint">Feed, plunge, and spindle speed come from the selected V-bit in the tool library.</small>
+          <details class="cam-rates" id="inlay-rates" open><summary>Feeds &amp; speeds</summary><div class="cam-grid"><label>Feed (mm/min)<input id="inlay-feed" type="number" min="1" step="1" value="800"></label><label>Plunge (mm/min)<input id="inlay-plunge" type="number" min="1" step="1" value="250"></label><label>Spindle RPM<input id="inlay-rpm" type="number" min="1" step="100" value="12000"></label></div></details>
+          <small class="optimize-hint">Selecting a V-bit loads its library speeds here. Changes apply only to this project’s inlay toolpath.</small>
           <small class="optimize-hint">The pocket V-cuts the selected shapes to a flat floor. The mirrored plug V-cuts the surrounding field, leaving raised inlay shapes. The plug border is a rectangular machining boundary; profile it separately to free the plug.</small>
           <button id="preview-inlay" class="primary cam-button">Generate Inlay Pair</button>
         </details>
