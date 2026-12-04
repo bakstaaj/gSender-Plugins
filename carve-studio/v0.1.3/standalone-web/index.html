@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Carve Studio</title>
   <style>.gcode-preview{display:none!important}</style>
-  <script type="module" crossorigin src="./assets/index-mgx2EtGj.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-mJlijX1Q.css">
+  <script type="module" crossorigin src="./assets/index-Ckc-waYJ.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-t7mLooFj.css">
 </head>
 <body>
   <header class="topbar">
@@ -323,9 +323,35 @@
   </section>
   <section class="registration-panel" id="registration-panel" role="tabpanel" aria-labelledby="registration-tab" hidden>
     <div class="registration-content">
-      <h1>Carve Studio registration</h1>
+      <h1 id="registration-title">Carve Studio registration</h1>
       <p class="registration-mode" id="registration-mode">Trial mode</p>
-      <p>Design parts and generate toolpaths in the trial. Register to import SVG and DXF drawings.</p>
+      <p id="registration-trial-copy">Generate toolpaths and G-code for 14 days using designs created in Carve Studio. SVG and DXF import, plus G-code generation after the trial, require registration.</p>
+      <section class="standalone-account" id="standalone-account" hidden aria-label="Carve Studio account">
+        <h2>Account</h2>
+        <p id="account-summary" role="status" aria-live="polite">Checking sign-in…</p>
+        <form id="account-email-form">
+          <p>New here? Your first verified sign-in starts a 14-day trial. Returning users can sign in with an emailed code.</p>
+          <label for="account-email">Email address</label>
+          <input id="account-email" class="registration-input" type="email" autocomplete="email" maxlength="254" required>
+          <button class="primary" id="account-send-code" type="submit">Send sign-in code</button>
+        </form>
+        <form id="account-code-form" hidden>
+          <p>Enter the six-digit code sent to <strong id="account-code-email"></strong>.</p>
+          <label for="account-code">Sign-in code</label>
+          <input id="account-code" class="registration-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+          <div class="registration-actions"><button class="primary" id="account-verify-code" type="submit">Verify and continue</button><button id="account-resend-code" type="button">Resend code</button><button id="account-change-email" type="button">Change email</button></div>
+        </form>
+        <div id="account-signed-in" hidden>
+          <p>Signed in as <strong id="account-email-label"></strong></p>
+          <form id="account-license-form">
+            <label for="account-license-code">Carve Studio license code</label>
+            <input id="account-license-code" class="registration-input" type="text" placeholder="N0JCG-…" autocomplete="off" spellcheck="false" maxlength="64" required>
+            <button class="primary" id="account-activate-license" type="submit">Activate license</button>
+          </form>
+          <button id="account-sign-out" type="button">Sign out</button>
+        </div>
+        <p id="account-message" role="status" aria-live="polite"></p>
+      </section>
       <div class="registration-actions">
         <a class="primary registration-purchase" id="purchase-link" href="https://buy.stripe.com/28EcN7csfcN00RB3v91ck01" rel="noopener noreferrer" target="_blank" hidden>Open Stripe checkout</a>
         <button class="primary" id="copy-purchase-link" type="button">Copy checkout link</button>

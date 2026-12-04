@@ -175,8 +175,22 @@ export function initToolLibrary(onChange, navigateToLibrary = () => {}) {
       if (!standaloneBuild) return;
       const nextScope = accountId ? 'account-' + String(accountId).replace(/[^a-zA-Z0-9_-]/g, '') : 'guest';
       if (nextScope === accountScope) return;
+      const previousScope = accountScope;
+      const previousTools = tools;
       accountScope = nextScope;
       loadTools();
+      if (previousScope === 'guest' && nextScope.startsWith('account-')) {
+        const ids = new Set(tools.map(tool=>tool.id));
+        const numbers = new Set(tools.map(tool=>tool.number));
+        const merged = [...tools];
+        for (const tool of previousTools) {
+          if (ids.has(tool.id) || numbers.has(tool.number)) continue;
+          merged.push({...tool});
+          ids.add(tool.id);
+          numbers.add(tool.number);
+        }
+        if (merged.length !== tools.length) persist(merged.sort((a,b)=>a.number-b.number));
+      }
       showTool();
       renderList();
       onChange();
