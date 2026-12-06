@@ -213,6 +213,7 @@ cameraBus?.addEventListener('message', (event) => {
 // overlap a work-zero transaction and cause a reply to be attributed to the
 // wrong query by the host bridge.
 let controllerQueryQueue = Promise.resolve();
+let machineRefreshInFlight = false;
 
 const CROSSHAIR_DEFAULTS = { color: '#80edff', shape: 'cross', length: 45, gap: 0, circle: true, pipAuto: false, cameraAutoStart: true };
 const clampInt = (value, min, max, fallback) => {
@@ -355,8 +356,23 @@ function controllerIsMoving(snapshot) {
   return ['run', 'jog', 'cycle'].includes(status) || ['running', 'jogging'].includes(workflow);
 }
 
-async function query(command, timeout = 7000) {
-  const request = controllerQueryQueue.then(() => machine.query(command, { until: 'ok-or-error', timeout, maxLines: 100 }));
+async function query(command, timeout = 7000, until = 'ok-or-error') {
+  const request = controllerQueryQueue.then(async () => {
+    const busyDeadline = Date.now() + Math.max(5000, Math.min(timeout, 10000));
+    while (true) {
+      try {
+        const response = await machine.query(command, { until, timeout, maxLines: 100 });
+        if (response?.reason !== 'busy' || response.complete) return response;
+        if (Date.now() >= busyDeadline) {
+          throw new Error(`gSender kept another controller query in flight; could not send ${command} after waiting ${Math.round((Math.max(5000, Math.min(timeout, 10000))) / 1000)} seconds.`);
+        }
+      } catch (error) {
+        const message = error.message || String(error);
+        if (!/another query is already in flight/i.test(message) || Date.now() >= busyDeadline) throw error;
+      }
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+    }
+  });
   controllerQueryQueue = request.then(() => undefined, () => undefined);
   const result = await request;
   if (!result?.complete || !result.ok || result.error) {
@@ -366,28 +382,65 @@ async function query(command, timeout = 7000) {
 }
 
 async function readModal() {
-  const response = await query('$G');
-  const line = response.lines.find((entry) => /^\[GC:/i.test(entry));
-  const modal = line?.match(/^\[GC:(.*)\]$/i)?.[1] ?? '';
-  const wcs = modal.match(/(?:^|\s)(G5[4-9])(?:\s|$)/i)?.[1]?.toUpperCase();
-  const units = /(?:^|\s)G20(?:\s|$)/i.test(modal) ? 'G20' : /(?:^|\s)G21(?:\s|$)/i.test(modal) ? 'G21' : null;
-  if (!wcs) throw new Error('Could not determine the active work coordinate system from $G.');
-  if (!units) throw new Error('Could not determine whether the controller is using G20 or G21 units.');
-  return { wcs, units };
+  let lastReply = '';
+  let lastProblem = 'the controller did not return a [GC:...] modal report';
+  // Some controller/bridge combinations can complete $G without delivering
+  // its modal report on the first query. Retry before treating the WCS as
+  // unknown; never guess the active coordinate system or units.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await query('$G');
+      const lines = (response.lines ?? []).map((entry) => String(entry).trim());
+      lastReply = lines.filter(Boolean).join(' | ') || '(empty response)';
+      const line = lines.find((entry) => /^\[GC:/i.test(entry));
+      const modal = line?.match(/^\[GC:(.*)\]$/i)?.[1] ?? '';
+      const wcs = modal.match(/(?:^|\s)(G5[4-9])(?:\s|$)/i)?.[1]?.toUpperCase();
+      const units = /(?:^|\s)G20(?:\s|$)/i.test(modal) ? 'G20' : /(?:^|\s)G21(?:\s|$)/i.test(modal) ? 'G21' : null;
+      if (wcs && units) return { wcs, units };
+      if (line && !wcs) lastProblem = 'the modal report did not include G54-G59';
+      else if (line && !units) lastProblem = 'the modal report did not include G20 or G21';
+    } catch (error) {
+      lastProblem = error.message || String(error);
+      lastReply = '(query failed before a controller reply was available)';
+    }
+    if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, 150));
+  }
+  throw new Error(`Could not determine the active work coordinate system and units from $G after 3 attempts: ${lastProblem}. Controller reply: ${lastReply}`);
 }
 
 async function readOffsetTable() {
-  const response = await query('$#');
-  const lines = (response.lines ?? []).map((entry) => String(entry).trim());
-  const offsets = {};
-  for (const line of lines) {
-    const match = line.match(/^\[\s*(G5[4-9]|G92)\s*:\s*([^\]]+)\]$/i);
-    if (!match) continue;
-    const values = match[2].split(',').map((entry) => Number(entry.trim()));
-    if (values.length >= 2 && values.slice(0, 2).every(Number.isFinite)) {
-      offsets[match[1].toUpperCase()] = values;
+  let lines = [];
+  let offsets = {};
+  let lastQueryError = '';
+  // Do not mistake a delayed response to another query (for example [GC:...])
+  // for the offset table. Accept the response only when it contains a parsed
+  // coordinate row, and retry transient/mismatched replies before failing.
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      // The Z1 sends the initial `ok` before the multi-line offset report.
+      // Wait through the report to its final PRB row instead of ending the
+      // query on that early acknowledgement.
+      const response = await query('$#', 7000, /^\[PRB:/i);
+      lines = (response.lines ?? []).map((entry) => String(entry).trim());
+      offsets = {};
+      for (const line of lines) {
+        const match = line.match(/^\[\s*(G5[4-9]|G92)\s*:\s*([^\]]+)\]$/i);
+        if (!match) continue;
+        const values = match[2].split(',').map((entry) => Number(entry.trim()));
+        if (values.length >= 2 && values.slice(0, 2).every(Number.isFinite)) {
+          offsets[match[1].toUpperCase()] = values;
+        }
+      }
+      if (Object.keys(offsets).some((wcs) => /^G5[4-9]$/.test(wcs))) return { offsets, lines };
+      lastQueryError = '';
+    } catch (error) {
+      lines = [];
+      offsets = {};
+      lastQueryError = error.message || String(error);
     }
+    if (attempt < 2) await new Promise((resolve) => window.setTimeout(resolve, 200));
   }
+  if (lastQueryError) lines = [...lines, `Query error: ${lastQueryError}`];
   return { offsets, lines };
 }
 
@@ -576,6 +629,16 @@ function clearRegistration() {
 }
 
 async function refreshMachine() {
+  if (state.busy || machineRefreshInFlight) return;
+  machineRefreshInFlight = true;
+  try {
+    await refreshMachineNow();
+  } finally {
+    machineRefreshInFlight = false;
+  }
+}
+
+async function refreshMachineNow() {
   if (state.busy) return;
   let snapshot;
   try {
