@@ -1,0 +1,25 @@
+{
+  "name": "gsender-carve-studio",
+  "version": "0.1.9",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "build:standalone": "vite build --config vite.standalone.config.js",
+    "preview:standalone": "vite preview --config vite.standalone.config.js --host 127.0.0.1",
+    "deploy:cloudflare": "npm run build:standalone && npx wrangler deploy",
+    "deploy:local": "npm run build && C:\\msys64\\usr\\bin\\bash.exe ./deploy-local.sh"
+  },
+  "dependencies": {
+    "@sienci/gsender-plugin-sdk": "0.2.2",
+    "clipper-lib": "6.4.2",
+    "d3-delaunay": "^6.0.4",
+    "lz-string": "^1.5.0",
+    "opentype.js": "^2.0.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}
