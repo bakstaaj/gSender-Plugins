@@ -7,6 +7,7 @@ import './style.css';
 const $ = (id) => document.getElementById(id);
 const defaults = { sourceType: 'usb', protocol: 'http', host: '', port: '', path: '/video', startMessage: 'start_stream', refreshMs: '500', deviceId: '' };
 const SHARED_CAMERA_SELECTION_KEY = 'com.bakstaaj.gsender.shared-camera-selection';
+const SHARED_CAMERA_SETTINGS_KEY = 'com.bakstaaj.gsender.camera-monitor.settings';
 const state = { stream: null, socket: null, snapshotTimer: null, healthTimer: null, frameTimer: null, objectUrl: null, running: false, autoConnect: false, profile: 'primary', sourceType: '', connectedAt: 0, lastFrameAt: 0, frameTimes: [], zoom: 1, flipped: false, rotation: 0, activeSettings: null, toolbarCollapsed: false, sharedCameraSelection: null };
 const cameraInstanceId = `${Date.now()}-${Math.random()}`;
 let cameraBus = null;
@@ -23,6 +24,15 @@ function readSharedCameraSelection() {
 function writeSharedCameraSelection(selection) {
   state.sharedCameraSelection = selection;
   try { localStorage.setItem(SHARED_CAMERA_SELECTION_KEY, JSON.stringify(selection)); } catch { /* Shared selection is a convenience; plugin storage remains available. */ }
+}
+function writeSharedCameraSettings(settings) {
+  try { localStorage.setItem(SHARED_CAMERA_SETTINGS_KEY, JSON.stringify(settings)); } catch { /* Plugin storage remains the durable source of settings. */ }
+}
+function readSharedCameraSettings() {
+  try {
+    const settings = JSON.parse(localStorage.getItem(SHARED_CAMERA_SETTINGS_KEY) || 'null');
+    return settings && typeof settings === 'object' ? settings : null;
+  } catch { return null; }
 }
 async function saveSharedCameraSelection(deviceId, autoConnect = undefined, ownership = 'preserve') {
   const select = $('device');
@@ -346,6 +356,7 @@ async function saveSettings(show = true, autoConnect = state.autoConnect, owners
   const settings = { ...readForm(), secondEnabled: $('secondEnabled').checked, secondCamera: readForm('second'), autoConnect, activeProfile: state.profile };
   try {
     await (await storagePromise).set('camera-monitor.settings', settings);
+    writeSharedCameraSettings(settings);
     if (settings.sourceType === 'usb' && settings.deviceId) await saveSharedCameraSelection(settings.deviceId, autoConnect, ownership);
     state.autoConnect = Boolean(autoConnect);
     if (show) setMessage('Camera settings saved in gSender.', 'success');
@@ -398,7 +409,8 @@ function restoreProfile(profile, settings) {
 async function loadSettings() {
   const storage = await storagePromise;
   state.sharedCameraSelection = readSharedCameraSelection();
-  let saved = null; try { saved = await storage.get('camera-monitor.settings'); } catch { /* First run. */ }
+  let saved = readSharedCameraSettings();
+  if (!saved) { try { saved = await storage.get('camera-monitor.settings'); } catch { /* First run. */ } }
   state.autoConnect = Boolean(saved?.autoConnect);
   const oldDevice = await storage.get('camera-monitor.deviceId').catch(() => '');
   const primary = saved?.primary || saved || {};
@@ -480,6 +492,19 @@ $('rotateImage').addEventListener('click', () => { state.rotation = (state.rotat
 $('togglePreviewToolbar').addEventListener('click', () => { state.toolbarCollapsed = !state.toolbarCollapsed; updateToolbar(); });
 $('pipToggle').addEventListener('click', togglePip);
 window.addEventListener('storage', async (event) => {
+  if (event.key === SHARED_CAMERA_SETTINGS_KEY && event.newValue) {
+    let settings;
+    try { settings = JSON.parse(event.newValue); } catch { return; }
+    if (!settings || typeof settings !== 'object') return;
+    state.autoConnect = Boolean(settings.autoConnect);
+    state.profile = settings.activeProfile === 'second' && settings.secondEnabled ? 'second' : 'primary';
+    restoreProfile('primary', settings.primary || settings);
+    restoreProfile('second', settings.secondCamera || {});
+    $('secondEnabled').checked = Boolean(settings.secondEnabled);
+    await Promise.all([populateDevices('primary'), populateDevices('second')]);
+    updateForm('primary'); updateForm('second'); updateCameraSwitch();
+    return;
+  }
   if (event.key !== SHARED_CAMERA_SELECTION_KEY || !event.newValue) return;
   let selection;
   try { selection = JSON.parse(event.newValue); } catch { return; }
