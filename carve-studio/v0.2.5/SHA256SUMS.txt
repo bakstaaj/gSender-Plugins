@@ -1,2 +1,0 @@
-0cd8dc449e22a0487a11938c0d903b49bc182de21fe96f9a56e1375a413c0d12  carve-studio-v0.2.5.zip
-355f5156509a1cb7eb37f35b825bfdf80416685b83d7df5a5e27391d79c46f8f  carve-studio-standalone-v0.2.5.zip
