@@ -1738,7 +1738,7 @@ async function analyzeProjectFile(file = state.file) {
             const useRectangle = await confirmRectangleFallback(contour
                 ? {
                     title: 'Multiple separated outlines detected',
-                    message: `This file has closed outlines outside its largest perimeter. Use a rectangular probe grid across the complete file bounds X${bounds.minX.toFixed(3)}..${bounds.maxX.toFixed(3)} mm and Y${bounds.minY.toFixed(3)}..${bounds.maxY.toFixed(3)} mm? This covers every block and also probes the gaps between them; confirm the full rectangle is safe for your setup.`,
+                    message: `This file has closed outlines outside its largest perimeter. Use a rectangular probe grid across the complete file bounds (XMax ${bounds.maxX.toFixed(3)} mm, YMax ${bounds.maxY.toFixed(3)} mm)? This covers every block and also probes the gaps between them; confirm the full rectangle is safe for your setup.`,
                     button: 'Use full file-bounds rectangle',
                 }
                 : undefined);
