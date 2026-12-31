@@ -1,0 +1,65 @@
+{
+  "id": "com.bakstaaj.center-finder",
+  "name": "Center Finder",
+  "description": "Find the center of an inside or outside feature using a 3D probe.",
+  "version": "0.1.0",
+  "engine": ">=1.7.0-Edge-3",
+  "ui": {
+    "entry": "ui/index.html",
+    "contributions": [
+      {
+        "slot": "tools-page",
+        "route": "center-finder",
+        "label": "Center Finder"
+      }
+    ]
+  },
+  "parsers": [
+    {
+      "id": "perimeter-probe-status",
+      "label": "Probe input state",
+      "mode": "line",
+      "match": {
+        "source": "^<(?<status>[^>]+)>$"
+      }
+    },
+    {
+      "id": "perimeter-probe-contact",
+      "label": "Probe contact response",
+      "mode": "line",
+      "match": {
+        "source": "^\\[PRB:[^\\]]+\\]$"
+      }
+    }
+  ],
+  "permissions": [
+    "machine:read",
+    "machine:write",
+    "machine:parse",
+    "machine:query",
+    "redux:read",
+    "storage"
+  ],
+  "capabilities": {
+    "requestTypes": [
+      "machine:get:context",
+      "machine:command",
+      "machine:query",
+      "machine:busy:set",
+      "redux:get:state",
+      "storage:get",
+      "storage:set",
+      "storage:delete",
+      "file:save"
+    ],
+    "topics": [
+      "controller"
+    ],
+    "allowedFunctions": [
+      "machine",
+      "redux",
+      "storage",
+      "file"
+    ]
+  }
+}
