@@ -5430,8 +5430,14 @@ async function runCenterFinder(cfg,limits,setup) {
         } else if(Math.abs(stopped.wpos[2]-targetZ)>.12)throw Error('Guarded descent stopped short without a contact.');
     };
     const touch=async (start,target,label) => {
-        await moveAtTravelHeight(start,label);
-        await descend(start);
+        if(setup.mode==='inside'){
+            const s=await requestFreshControllerStatus();
+            if(s.state!=='Idle'||!s.wpos?.every(Number.isFinite)||Math.abs(s.wpos[0]-start[0])>.12||Math.abs(s.wpos[1]-start[1])>.12||Math.abs(s.wpos[2]-(referenceZ+diameter))>.12)
+                throw Error(`${label}: controller did not confirm the starting XY at 1D above the probed depth.`);
+        }else{
+            await moveAtTravelHeight(start,label);
+            await descend(start);
+        }
         if(state.stopScan)throw Error('Stopped before the side probe.');
         const current=await requestFreshControllerStatus();
         const result=await probeTravelLine(current.wpos,target,limits,label,feed);
@@ -5440,6 +5446,14 @@ async function runCenterFinder(cfg,limits,setup) {
         const w=result.contact.map((v,i)=>v-zero[i]);
         const release=[w[0]-result.direction[0]*diameter,w[1]-result.direction[1]*diameter,w[2]];
         await waitForProbeClearAfterRetract(limits,release,label,{preserveZ:true});
+        if(setup.mode==='inside'){
+            if(state.stopScan)throw Error('Stopped after probe release before returning to starting XY.');
+            checkScanTravel([start[0],start[1],referenceZ+diameter],limits);
+            await moveXYWithProbeGuard({mode:'wpos',targetWpos:start,targetMpos:null,label:`${label}: return to starting XY`});
+            const returned=await requestFreshControllerStatus();
+            if(returned.state!=='Idle'||!returned.wpos?.every(Number.isFinite)||Math.abs(returned.wpos[0]-start[0])>.12||Math.abs(returned.wpos[1]-start[1])>.12||Math.abs(returned.wpos[2]-(referenceZ+diameter))>.12)
+                throw Error(`${label}: controller did not confirm return to starting XY at the probing height.`);
+        }
         return w;
     };
     let first=null;
@@ -5455,7 +5469,18 @@ async function runCenterFinder(cfg,limits,setup) {
         else {
             // The X/Y dimensions are an approximate search envelope. A miss
             // stops the scan instead of accepting an invented contact.
-            const reach=Math.hypot(setup.width,setup.height)/2+diameter*3;
+            let reach=Math.hypot(setup.width,setup.height)/2+diameter*3;
+            if(setup.mode==='inside'){
+                // A probe can find the wall before its programmed endpoint,
+                // but the entire endpoint must still be inside machine travel.
+                // Clip along the probe ray, retaining the same travel margin.
+                for(const [i,direction,axis] of [[0,ux,limits.x],[1,uy,limits.y]]){
+                    if(Math.abs(direction)<1e-9)continue;
+                    const edge=direction>0?axis.max-Z_LIMIT_MARGIN:axis.min+Z_LIMIT_MARGIN;
+                    reach=Math.min(reach,(edge-zero[i])/direction-0.002);
+                }
+                if(!Number.isFinite(reach)||reach<=0.01)throw Error(`Sample ${i+1}: no safe machine travel remains in the probing direction.`);
+            }
             const start=setup.mode==='outside'?[center[0]+ux*reach,center[1]+uy*reach]:[0,0];
             const target=setup.mode==='outside'?center:[center[0]+ux*reach,center[1]+uy*reach];
             hit=await touch(start,target,`Sample ${i+1} of ${setup.count}`);
@@ -5475,12 +5500,21 @@ async function runCenterFinder(cfg,limits,setup) {
     if(Number.isFinite(result.residual)&&result.residual>Math.max(.25,diameter*.15))throw Error(`Contacts do not fit the selected shape (residual ${result.residual.toFixed(3)} mm). G54 center was not set.`);
     let current=await requestFreshControllerStatus();
     await safePoint(current.wpos.slice(0,2),travelZ,'Return to starting Z');
+    if(state.stopScan)throw Error('Stopped before moving to the calculated center.');
+    const centerTarget=[result.x,result.y];
+    checkScanTravel([centerTarget[0],centerTarget[1],travelZ],limits);
+    await moveXYWithProbeGuard({mode:'wpos',targetWpos:centerTarget,targetMpos:null,label:'Move to calculated center'});
     current=await requestFreshControllerStatus();
-    const desired=[current.mpos[0]-(zero[0]+result.x),current.mpos[1]-(zero[1]+result.y),current.mpos[2]-(zero[2]+referenceZ)];
-    const set=await queryController(`G21 G90 G10 L20 P1 X${desired[0].toFixed(3)} Y${desired[1].toFixed(3)} Z${desired[2].toFixed(3)}`,{until:'ok-or-error',timeout:10000,maxLines:40});
+    if(current.state!=='Idle'||!current.wpos?.every(Number.isFinite)||!current.mpos?.every(Number.isFinite)
+        ||Math.abs(current.wpos[0]-centerTarget[0])>.12||Math.abs(current.wpos[1]-centerTarget[1])>.12
+        ||Math.abs(current.wpos[2]-travelZ)>.12)throw Error('Controller did not confirm arrival at the calculated center and starting Z. G54 center was not set.');
+    if(state.stopScan)throw Error('Stopped at the calculated center before setting G54.');
+    const set=await queryController('G21 G90 G10 L20 P1 X0 Y0',{until:'ok-or-error',timeout:10000,maxLines:40});
     if(!set.complete||!set.ok||set.error)throw Error('Controller did not confirm the center work offset.');
-    state.wposZeroMachine=[zero[0]+result.x,zero[1]+result.y,zero[2]+referenceZ];
-    $('scanStatus').textContent=`Center found; G54 XYZ set. Center MPOS X${state.wposZeroMachine[0].toFixed(3)} Y${state.wposZeroMachine[1].toFixed(3)}, Z0 MPOS ${state.wposZeroMachine[2].toFixed(3)}. Probe returned to starting Z.`;
+    state.wposZeroMachine=[current.mpos[0],current.mpos[1],zero[2]];
+    const confirmed=await requestFreshControllerStatus();
+    if(confirmed.state!=='Idle'||!confirmed.wpos?.every(Number.isFinite)||Math.abs(confirmed.wpos[0])>.12||Math.abs(confirmed.wpos[1])>.12||Math.abs(confirmed.wpos[2]-current.wpos[2])>.12)throw Error('G54 was commanded, but the controller did not confirm X0 Y0 with Z unchanged. Check the work coordinates.');
+    $('scanStatus').textContent=`Center found; probe at starting Z and G54 X0 Y0. Center MPOS X${state.wposZeroMachine[0].toFixed(3)} Y${state.wposZeroMachine[1].toFixed(3)}.`;
     setOriginMessage($('scanStatus').textContent);
 }
 

@@ -1,8 +1,7 @@
 # Center Finder v0.1.0 — experimental test build
-
 **Release package:** [Download Center Finder v0.1.0](https://github.com/bakstaaj/gSender-Plugins/releases/download/center-finder-v0.1.0/center-finder-v0.1.0.zip)
 
-This plugin finds the XY center of a circle, axis-aligned rectangle, or oriented regular polygon using a 3D touch probe. It sets G54 X/Y zero to the calculated center and G54 Z zero to the most recent downward contact. Save existing G54 offsets before testing.
+This plugin finds the XY center of a circle, axis-aligned rectangle, or oriented regular polygon using a 3D touch probe. It moves to the calculated center and sets G54 X/Y zero there. The initial bed or opening-bottom contact establishes G54 Z zero. Save existing G54 offsets before testing.
 
 ## Setup
 
@@ -13,8 +12,8 @@ This plugin finds the XY center of a circle, axis-aligned rectangle, or oriented
 
 The polygon face-normal angle describes the direction perpendicular to a flat face. Use 0° when one outward face normal points toward +X, or 90° when one points toward +Y. The calculation uses this orientation to associate contacts with faces; it does not measure orientation automatically.
 
-The initial touch establishes Z0. Side probing is at 1D above that contact. Between samples the probe returns to its starting machine Z, moves in XY, then uses a probing move to descend. If descent touches early, that contact becomes the new Z0 and the probe retracts to 1D above it. After the final contact, the probe returns to starting Z and the plugin sets G54 offsets; it does not move XY to the calculated center.
+The initial touch establishes Z0. Side probing is at 1D above that contact. For an inside opening, after each side contact the probe releases and returns to the starting XY at that same 1D height before probing the next side. For outside probing, between samples the probe returns to its starting machine Z, moves in XY, then uses a probing move to descend. If an outside descent touches early, that contact becomes the reference for subsequent probing heights and the probe retracts to 1D above it. After the final contact, the probe returns to starting Z, moves to the calculated center, and sets G54 X0 Y0 while preserving Z.
 
 The bounds and orientation guide the probe paths. A missed contact, invalid travel, probe fault, or unsuitable starting height stops the workflow. During a scan G54 is first changed to the initial probe contact, so an interrupted scan can leave G54 changed. The Stop button stops after the current move; use the machine's physical stop for an emergency.
 
-**Testing status:** Geometry and height helper tests pass. Mocked circle workflows cover inside and outside scanning, a new downward contact, the final work-offset command, and return to starting Z. The complete controller sequence, physical probe, geometry accuracy, and UI have not been validated on a CNC machine. Supervise testing closely with the physical stop accessible and verify the resulting coordinates independently before machining.
+**Testing status:** Automated geometry and workflow tests pass. The updated outside rectangle and inside circle paths were exercised in the plugin simulator, including the return to starting Z, move to center, and X/Y zero. The inside test also checked that the probe remains at its probing height between contacts. The plugin has not been validated with a physical probe or CNC machine. Supervise testing closely with the physical stop accessible and verify the resulting coordinates independently before machining.
