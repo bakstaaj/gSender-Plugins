@@ -11,6 +11,7 @@ import { compensateContour } from './perimeter-compensation.js';
 import { buildPerimeterDxf, buildSurfaceMeshDxf } from './dxf-export.js';
 import { buildFacetedBrepStep } from './step-export.js';
 import { circleCenter, rectangleCenter, regularPolygonCenter } from './geometry.mjs';
+import { boundedTravelHeight } from './heights.mjs';
 import './style.css';
 
 const $ = (id) => document.getElementById(id);
@@ -1479,7 +1480,7 @@ async function retractToKnownBedProbeStart(start, limits) {
         throw new Error('The bed probe stopped at an unexpected XY position; automatic retry is disabled.');
     }
     if (current.mpos[2] > start.mpos[2] + 0.15) throw new Error('The probe is already above its bed-probe start height; automatic retry is disabled.');
-    const startZ = start.mpos[2];
+    const startZ = boundedTravelHeight({startZ:start.mpos[2],minZ:limits.z.min,maxZ:limits.z.max,margin:Z_LIMIT_MARGIN});
     if (startZ < limits.z.min + Z_LIMIT_MARGIN || startZ > limits.z.max - Z_LIMIT_MARGIN) {
         throw new Error('The saved bed-probe start height is outside the current Z travel limits.');
     }
@@ -1577,6 +1578,10 @@ async function startSimplifiedWorkflow() {
         const sideZ=cfg.diameter,retract=contact.mpos[2]+sideZ;
         if (retract >= initial.mpos[2] - 0.01) throw Error('Starting Z must be higher than the probed surface plus 1D.');
         if(retract>limits.z.max-Z_LIMIT_MARGIN||retract<limits.z.min+Z_LIMIT_MARGIN)throw Error('The 1D side height exceeds Z travel. No work offset was changed.');
+        const plannedTravelZ=boundedTravelHeight({startZ:state.bedStartMpos[2],minZ:limits.z.min,maxZ:limits.z.max,margin:Z_LIMIT_MARGIN});
+        if(plannedTravelZ<=retract+0.01)throw Error('The available travel height is not above the 1D probing height. No work offset was changed.');
+        if(plannedTravelZ<state.bedStartMpos[2]-0.001 && plannedTravelZ-contact.mpos[2]<cfg.usableLength+FIXED_VERTICAL_CLEARANCE_MM)
+            throw Error('The travel height below the Z limit does not provide clearance for the entered probe length. No work offset was changed.');
         const offset=stopped.mpos.map((v,i)=>v-contact.mpos[i]);
         const set=await queryController(`G21 G90 G10 L20 P1 X${offset[0].toFixed(3)} Y${offset[1].toFixed(3)} Z${offset[2].toFixed(3)}`,{until:'ok-or-error',timeout:10000,maxLines:40});
         if(!set.complete||!set.ok||set.error)throw Error('Controller did not accept the bed work offset.');
@@ -5399,7 +5404,7 @@ function readCenterSetup() {
 async function runCenterFinder(cfg,limits,setup) {
     state.scanRunning=true;
     const zero=state.wposZeroMachine.slice();
-    const travelZ=state.bedStartMpos[2]-zero[2];
+    const travelZ=boundedTravelHeight({startZ:state.bedStartMpos[2],minZ:limits.z.min,maxZ:limits.z.max,margin:Z_LIMIT_MARGIN})-zero[2];
     let referenceZ=0, center=[0,0], contacts=[];
     const diameter=cfg.diameter, feed=cfg.slowFeed;
     const safePoint=async (xy,z,label,active=false) => {
@@ -5409,7 +5414,7 @@ async function runCenterFinder(cfg,limits,setup) {
     const moveAtTravelHeight=async (xy,label) => {
         if(state.stopScan)throw Error('Stopped before the next move.');
         let s=await requestFreshControllerStatus();
-        await safePoint(s.wpos.slice(0,2),travelZ,`${label}: raise to starting Z`);
+        await safePoint(s.wpos.slice(0,2),travelZ,`${label}: raise to travel Z`);
         checkScanTravel([xy[0],xy[1],travelZ],limits);
         await moveXYWithProbeGuard({mode:'wpos',targetWpos:xy,targetMpos:null,label});
     };
@@ -5499,7 +5504,7 @@ async function runCenterFinder(cfg,limits,setup) {
     const result=setup.shape==='circle'?circleCenter(contacts):setup.shape==='rectangle'?rectangleCenter(contacts):regularPolygonCenter(contacts);
     if(Number.isFinite(result.residual)&&result.residual>Math.max(.25,diameter*.15))throw Error(`Contacts do not fit the selected shape (residual ${result.residual.toFixed(3)} mm). G54 center was not set.`);
     let current=await requestFreshControllerStatus();
-    await safePoint(current.wpos.slice(0,2),travelZ,'Return to starting Z');
+    await safePoint(current.wpos.slice(0,2),travelZ,'Return to travel Z');
     if(state.stopScan)throw Error('Stopped before moving to the calculated center.');
     const centerTarget=[result.x,result.y];
     checkScanTravel([centerTarget[0],centerTarget[1],travelZ],limits);
@@ -5507,14 +5512,14 @@ async function runCenterFinder(cfg,limits,setup) {
     current=await requestFreshControllerStatus();
     if(current.state!=='Idle'||!current.wpos?.every(Number.isFinite)||!current.mpos?.every(Number.isFinite)
         ||Math.abs(current.wpos[0]-centerTarget[0])>.12||Math.abs(current.wpos[1]-centerTarget[1])>.12
-        ||Math.abs(current.wpos[2]-travelZ)>.12)throw Error('Controller did not confirm arrival at the calculated center and starting Z. G54 center was not set.');
+        ||Math.abs(current.wpos[2]-travelZ)>.12)throw Error('Controller did not confirm arrival at the calculated center and travel Z. G54 center was not set.');
     if(state.stopScan)throw Error('Stopped at the calculated center before setting G54.');
     const set=await queryController('G21 G90 G10 L20 P1 X0 Y0',{until:'ok-or-error',timeout:10000,maxLines:40});
     if(!set.complete||!set.ok||set.error)throw Error('Controller did not confirm the center work offset.');
     state.wposZeroMachine=[current.mpos[0],current.mpos[1],zero[2]];
     const confirmed=await requestFreshControllerStatus();
     if(confirmed.state!=='Idle'||!confirmed.wpos?.every(Number.isFinite)||Math.abs(confirmed.wpos[0])>.12||Math.abs(confirmed.wpos[1])>.12||Math.abs(confirmed.wpos[2]-current.wpos[2])>.12)throw Error('G54 was commanded, but the controller did not confirm X0 Y0 with Z unchanged. Check the work coordinates.');
-    $('scanStatus').textContent=`Center found; probe at starting Z and G54 X0 Y0. Center MPOS X${state.wposZeroMachine[0].toFixed(3)} Y${state.wposZeroMachine[1].toFixed(3)}.`;
+    $('scanStatus').textContent=`Center found; probe at travel Z and G54 X0 Y0. Center MPOS X${state.wposZeroMachine[0].toFixed(3)} Y${state.wposZeroMachine[1].toFixed(3)}.`;
     setOriginMessage($('scanStatus').textContent);
 }
 

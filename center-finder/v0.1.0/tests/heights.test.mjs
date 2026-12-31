@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {probeHeights, heightAfterDownwardContact} from '../src/heights.mjs';
+import {probeHeights, heightAfterDownwardContact, boundedTravelHeight} from '../src/heights.mjs';
+
+test('travel height retains a safe start and caps a start at the upper limit', () => {
+  assert.equal(boundedTravelHeight({startZ:-10,minZ:-38,maxZ:-1,margin:0.5}),-10);
+  assert.equal(boundedTravelHeight({startZ:-1,minZ:-38,maxZ:-1,margin:0.5}),-1.51);
+  assert.throws(()=>boundedTravelHeight({startZ:0,minZ:-38,maxZ:-1,margin:0.5}));
+  assert.throws(()=>boundedTravelHeight({startZ:0,minZ:-0.5,maxZ:0,margin:0.5}));
+});
 
 test('inter-contact travel returns to the recorded starting machine Z', () => {
   assert.deepEqual(probeHeights({startZ:-10, contactZ:-30, tipDiameter:3, maxZ:0}),

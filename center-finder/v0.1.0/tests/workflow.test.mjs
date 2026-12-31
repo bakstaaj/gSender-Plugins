@@ -3,17 +3,18 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import {circleCenter, rectangleCenter, regularPolygonCenter} from '../src/geometry.mjs';
+import {boundedTravelHeight} from '../src/heights.mjs';
 
 const source=await readFile(new URL('../src/main.js',import.meta.url),'utf8');
 const start=source.indexOf('async function runCenterFinder(');
 const end=source.indexOf('\ninitialize();',start);
 assert.ok(start>=0 && end>start);
 
-async function simulate(mode,{earlyContact=false,insideRadius=24,travel=100}={}) {
+async function simulate(mode,{earlyContact=false,insideRadius=24,travel=100,zMax=100}={}) {
   const position=[0,0,2], state={wposZeroMachine:[0,0,0],bedStartMpos:[0,0,20],stopScan:false,probePinKnown:true,probePinActive:false};
   const center=mode==='outside'?[0,30]:[0,0], radius=mode==='outside'?26:insideRadius;
   const steps=[], display={textContent:''}; let contacted=false, zeroCommand='', workOffset=[0,0,0];
-  const context={state,Math,Number,Error,Z_LIMIT_MARGIN:0.5,parseOptionalProbe:r=>r.report,
+  const context={state,Math,Number,Error,Z_LIMIT_MARGIN:0.5,boundedTravelHeight,parseOptionalProbe:r=>r.report,
     circleCenter,rectangleCenter,regularPolygonCenter,$:()=>display,setOriginMessage:()=>{},
     checkScanTravel:()=>{}, requestFreshControllerStatus:async()=>({wpos:position.map((v,i)=>v-workOffset[i]),mpos:[...position],state:'Idle'}),
     scanMove:async p=>{steps.push(['move',...p]);position.splice(0,3,...p);return {wpos:[...p],mpos:[...p]};},
@@ -39,7 +40,7 @@ async function simulate(mode,{earlyContact=false,insideRadius=24,travel=100}={})
   };
   vm.createContext(context);
   vm.runInContext(source.slice(start,end),context);
-  const limits={x:{min:-travel,max:travel},y:{min:-travel,max:travel},z:{min:-travel,max:travel}};
+  const limits={x:{min:-travel,max:travel},y:{min:-travel,max:travel},z:{min:-100,max:zMax}};
   await context.runCenterFinder({diameter:2,radius:1,slowFeed:20},limits,{mode,shape:'circle',width:50,height:50,count:4});
   return {state,position,steps,zeroCommand};
 }
@@ -71,4 +72,10 @@ test('inside probe endpoints stay within the travel margin and still find the op
  for(const p of targets)assert.ok(Math.abs(p[1])<=14.5&&Math.abs(p[2])<=14.5);
  assert.ok(Math.abs(r.position[0])<1e-6&&Math.abs(r.position[1])<1e-6);
  assert.match(r.zeroCommand,/G10 L20 P1 X0 Y0$/);
+});
+test('a start at the Z limit uses a slightly lower travel height through the final center move',async()=>{
+ const r=await simulate('inside',{zMax:20});
+ assert.equal(r.position[2],19.49);
+ assert.deepEqual(r.steps.slice(-3).map(s=>s[0]),['move','xy','zero']);
+ assert.equal(r.steps.at(-3)[3],19.49);
 });
