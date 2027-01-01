@@ -1,0 +1,15 @@
+{
+  "name": "carve-studio-app",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "carve-studio.app",
+      "custom_domain": true
+    }
+  ],
+  "assets": {
+    "directory": "./standalone-web",
+    "not_found_handling": "single-page-application"
+  }
+}
